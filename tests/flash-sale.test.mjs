@@ -989,7 +989,7 @@ test('historical October 14 fixture preserves the 14 verified offers and exact c
 	}
 });
 
-test('current October 21 fixture preserves all 33 offers, exact variants, and the EDT to EST transition', async () => {
+test('historical October 21 fixture preserves all 33 offers, exact variants, and the EDT to EST transition', async () => {
 	const [index, currentCatalog, sale, previousSale, preHalloweenSale] = await Promise.all([
 		readFile(new URL('../static/data/flash-sale/index.json', import.meta.url), 'utf8').then(JSON.parse),
 		readFile(new URL('../static/data/flash-sale/catalog.json', import.meta.url), 'utf8').then(JSON.parse),
@@ -997,8 +997,8 @@ test('current October 21 fixture preserves all 33 offers, exact variants, and th
 		readFile(new URL('../static/data/flash-sale/sales/papayaplay-6494.json', import.meta.url), 'utf8').then(JSON.parse),
 		readFile(new URL('../static/data/flash-sale/sales/papayaplay-6457.json', import.meta.url), 'utf8').then(JSON.parse)
 	]);
-	assert.equal(index.currentSaleId, 'papayaplay-6505');
-	assert.equal(sale.id, index.currentSaleId);
+	assert.equal(sale.id, 'papayaplay-6505');
+	assert.ok(index.sales.some((entry) => entry.id === sale.id));
 	assert.equal(sale.postId, 6505);
 	assert.equal(sale.sourceUrl, 'https://latale.papayaplay.com/latale.do?tp=news.view&postid=6505');
 	assert.equal(sale.timezone, 'America/New_York');
@@ -1155,4 +1155,124 @@ test('current October 21 fixture preserves all 33 offers, exact variants, and th
 		assert.equal(constellation.knownBundleEly, 6_100_000_000);
 		assert.equal(constellation.rank, null);
 	}
+});
+
+test('current November 4 fixture preserves numbered flash-sale scope and approved omissions', async () => {
+	const [index, currentCatalog, sale, previousSale] = await Promise.all([
+		readFile(new URL('../static/data/flash-sale/index.json', import.meta.url), 'utf8').then(JSON.parse),
+		readFile(new URL('../static/data/flash-sale/catalog.json', import.meta.url), 'utf8').then(JSON.parse),
+		readFile(new URL('../static/data/flash-sale/sales/papayaplay-6529.json', import.meta.url), 'utf8').then(JSON.parse),
+		readFile(new URL('../static/data/flash-sale/sales/papayaplay-6505.json', import.meta.url), 'utf8').then(JSON.parse)
+	]);
+	assert.equal(index.currentSaleId, sale.id);
+	assert.equal(sale.id, 'papayaplay-6529');
+	assert.equal(sale.postId, 6529);
+	assert.equal(sale.sourceUrl, 'https://latale.papayaplay.com/latale.do?tp=news.view&postid=6529');
+	assert.equal(sale.timezone, 'America/New_York');
+	assert.equal(sale.expectedOfferCount, 60);
+	assert.deepEqual(sale.cycles.map((cycle) => [cycle.expectedOfferCount, cycle.offers.length, cycle.unresolvedSlots]), [
+		[8, 8, []], [9, 9, []], [10, 9, [10]], [11, 10, [9]], [14, 14, []], [8, 8, []]
+	]);
+	const completeness = getFlashSaleCompleteness(sale, currentCatalog);
+	assert.deepEqual([completeness.captured, completeness.unresolved, completeness.total], [58, 2, 60]);
+	assert.deepEqual(sale.cycles.map((cycle) => [cycle.startsAt, cycle.endsAt]), [
+		['2026-11-04T20:30:00-05:00', '2026-11-06T20:29:00-05:00'],
+		['2026-11-06T20:30:00-05:00', '2026-11-09T20:29:00-05:00'],
+		['2026-11-09T20:30:00-05:00', '2026-11-11T20:29:00-05:00'],
+		['2026-11-11T20:30:00-05:00', '2026-11-13T20:29:00-05:00'],
+		['2026-11-13T20:30:00-05:00', '2026-11-16T20:29:00-05:00'],
+		['2026-11-16T20:30:00-05:00', '2026-11-18T19:50:00-05:00']
+	]);
+	assert.deepEqual(index.sales.find((entry) => entry.id === sale.id), {
+		id: sale.id, title: sale.title,
+		startsAt: '2026-11-04T20:30:00-05:00', endsAt: '2026-11-18T19:50:00-05:00', reviewedAt: sale.reviewedAt
+	});
+	assert.equal(getFlashSaleTimeline(sale, '2026-11-08T12:00:00-08:00').activeCycleId, 'r2');
+	assert.deepEqual(getFlashSaleTimeline(sale, '2026-11-09T20:29:00-05:00'), {
+		status: 'gap', activeCycleId: null, nextCycleId: 'r3'
+	});
+	assert.equal(getFlashSaleTimeline(sale, '2026-11-09T20:30:00-05:00').activeCycleId, 'r3');
+	assert.equal(getFlashSaleTimeline(sale, '2026-11-18T19:50:00-05:00').status, 'ended');
+	assert.deepEqual(sale.cycles.slice(0, 3).map((cycle) => cycle.offers.map((entry) => entry.salePriceLtc)), [
+		[1590, 1590, 4400, 990, 950, 900, 3990, 2290],
+		[4690, 1990, 3990, 690, 2290, 2590, 2500, 390, 6900],
+		[1790, 6900, 2290, 690, 3000, 1590, 500, 690, 1990]
+	]);
+	const allOffers = sale.cycles.flatMap((cycle) => cycle.offers);
+	const offers = new Map(allOffers.map((entry) => [entry.id, entry]));
+	const expectedContents = {
+		'r1-raven-daisy-set-i': [['raven-ear-decoration', 1], ['black-sugar-knit-top', 1], ['raven-red-knit-pants', 1], ['raven-slippers', 1]],
+		'r1-raven-daisy-set-ii': [['daisy-ear-ornament', 1], ['daisy-knit-top', 1], ['daisy-orange-knitted-skirt', 1], ['daisy-slippers', 1]],
+		'r1-october-adventures-crate-bundle-i': [['legends-of-etoile', 20], ['awakening-waddle-crate', 20], ['premium-divine-era', 20], ['premium-7th-anniversary-crate', 20]],
+		'r1-leopard-hoppity-mount-coupon': [['leopard-hoppity-mount-coupon', 1]],
+		'r1-storage-expansion-bag-x10': [['storage-expansion-bag', 10]],
+		'r1-general-inventory-bag-x6': [['general-inventory-bag', 6]],
+		'r1-autumn-blessing-package': [['event-royal-ticket', 20], ['paragon-power-30d', 1], ['platinum-hammer', 30], ['advanced-awakening-stone-extension-90d-coupon', 1], ['bound-item-seal-lock', 20], ['event-item-awakening-skip-coupon', 20]],
+		'r1-limited-sale-package-i': [['mysterious-fragment', 3000], ['mysterious-hourglass', 2], ['relic-essence', 20]],
+		'r2-guild-accessory-9-coupon-package': [['guild-accessory-coupon-plus-9', 1], ['guild-upgrade-stone', 3]],
+		'r2-constellation-package': [['bottle-shining-stars', 10], ['bottle-blue-stars', 3000], ['shining-laititia-dungeon-reset-coupon', 4]],
+		'r2-autumn-blessing-package': [['event-royal-ticket', 20], ['paragon-power-30d', 1], ['platinum-hammer', 30], ['event-superior-awakening-stone-extension-90d-ticket', 1], ['bound-item-seal-lock', 20], ['event-item-awakening-skip-coupon', 20]],
+		'r2-instance-dungeon-guaranteed-titlebook-coupon-ii': [['instance-dungeon-guaranteed-titlebook-coupon-ii', 1]],
+		'r2-constellation-expansion-package': [['bottle-orange-stars', 2000], ['bottle-shining-stars', 2], ['blessed-justitia-dungeon-use-ticket', 4]],
+		'r2-giga-platinum-hammer-x100': [['platinum-hammer', 100]],
+		'r2-goddess-card-of-eternity': [['goddess-card-eternity-coupon', 1]],
+		'r2-autumn-package-i': [['premium-abio-coke', 500], ['potion-of-resurrection-exchange-coupon', 50], ['red-storm-potion-60m', 5], ['advanced-premium-syrup', 5]],
+		'r2-iceflower-charm-10': [['iceflower-charm-plus-10', 1]],
+		'r3-power-picnic-pack': [['paragon-power-30d', 1], ['picnic-energy-15d', 2], ['advanced-premium-syrup', 10]],
+		'r3-iceflower-charm-10': [['iceflower-charm-plus-10', 1]],
+		'r3-mysterious-relic-package-i': [['mysterious-fragment', 3000], ['mysterious-hourglass', 2], ['relic-essence', 20]],
+		'r3-summonable-upgrade-bundle': [['summonable-upgrade-spellbook', 250], ['advanced-summonable-upgrade-spellbook', 80]],
+		'r3-super-memorial-package-bundle-x': [['memorial-hero-fragment', 450], ['memorial-reset-crystal', 150]],
+		'r3-platinum-hammer-bundle-x50': [['platinum-hammer', 50]],
+		'r3-storage-expansion-bag-x5': [['event-storage-expansion-bag', 5]],
+		'r3-la-tale-adventure-dice-package-x500': [['la-tale-adventure-dice', 500]],
+		'r3-shining-star-package': [['bottle-blue-stars', 10000], ['bottle-shining-stars', 30]]
+	};
+	for (const [offerId, contents] of Object.entries(expectedContents)) {
+		assert.deepEqual(offers.get(offerId).contents.map(({ itemId, quantity }) => [itemId, quantity]), contents, offerId);
+	}
+	for (const cycle of sale.cycles) {
+		assert.deepEqual([...cycle.offers.map((entry) => entry.slot), ...cycle.unresolvedSlots].sort((a, b) => a - b),
+			Array.from({ length: cycle.expectedOfferCount }, (_, slot) => slot + 1));
+		for (const entry of cycle.offers) {
+			assert.equal(entry.purchaseLimit, null, 'Poster has no numeric stock or account allowance');
+			assert.equal(entry.capture.status, 'verified');
+			assert.ok(entry.capture.sourceIds.some((id) => /^official-poster-6529-[234]$/.test(id)));
+			assert.ok(!entry.capture.sourceIds.includes('official-poster-6529-1'));
+		}
+	}
+	const accountLimitedIds = [
+		'r1-autumn-blessing-package', 'r2-autumn-blessing-package', 'r2-autumn-package-i',
+		'r2-iceflower-charm-10', 'r3-iceflower-charm-10', 'r3-storage-expansion-bag-x5', 'r3-shining-star-package'
+	];
+	for (const offerId of accountLimitedIds) {
+		assert.ok(offers.get(offerId).caveats.some((note) => /ACCOUNT LIMIT/.test(note) && /without a number/.test(note)), offerId);
+	}
+	assert.ok(!sale.cycles[2].offers.some((entry) => entry.slot === 10));
+	assert.ok(!sale.cycles[3].offers.some((entry) => entry.slot === 9));
+	const capturedNames = allOffers.map((entry) => entry.name).join(' ');
+	assert.doesNotMatch(capturedNames, /Lucky Pong Hammer|Super Dawn Hammer|Noble Dawn Hammer|Dokkaebi FX|Strawberry Patissier|Strawberry Dessert|Gaia Key Materials|Maintenance Supply Box/i);
+	const royalOffers = allOffers.filter((entry) => entry.contents.some((component) => component.itemId === 'royal-title-guaranteed-coupon'));
+	assert.equal(royalOffers.length, 1, 'Exclude always-on single coupon; keep explicit Round 6 multipack');
+	assert.equal(royalOffers[0].slot, 8);
+	assert.deepEqual(royalOffers[0].contents, [{ itemId: 'royal-title-guaranteed-coupon', quantity: 4 }]);
+	const snapshot = new Map(sale.valuationSnapshot.map((entry) => [entry.itemId, entry]));
+	for (const itemId of ['event-storage-expansion-bag', 'advanced-awakening-stone-extension-90d-coupon', 'event-superior-awakening-stone-extension-90d-ticket', 'iceflower-charm-plus-10']) {
+		assert.equal(snapshot.get(itemId).status, 'pending');
+		assert.equal(snapshot.get(itemId).unitEly, null);
+		assert.equal(snapshot.get(itemId).asOf, null);
+	}
+	for (const previousValue of previousSale.valuationSnapshot) {
+		if (snapshot.has(previousValue.itemId) && previousValue.unitEly !== null) {
+			assert.deepEqual(snapshot.get(previousValue.itemId), previousValue, `Changed reused numeric evidence for ${previousValue.itemId}`);
+		}
+	}
+	for (const value of sale.valuationSnapshot) {
+		assert.ok(value.sourceIds.every((id) => sale.sources.some((entry) => entry.id === id)));
+	}
+	const changedCatalog = structuredClone(currentCatalog);
+	changedCatalog.items.find((entry) => entry.id === 'la-tale-adventure-dice').valuation.unitEly = 1;
+	const dice = evaluateFlashSaleCycle(sale, changedCatalog, 'r3').find((entry) => entry.id === 'r3-la-tale-adventure-dice-package-x500');
+	assert.equal(dice.bundleEly, 17_250_000_000);
+	assert.equal(dice.elyPerLtc, 25_000_000);
 });

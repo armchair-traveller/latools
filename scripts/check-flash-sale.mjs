@@ -16,6 +16,11 @@ const valuationMethods = new Set([
 	'pending'
 ]);
 const confidences = new Set(['high', 'medium', 'low']);
+// The maintainer approved publishing post 6529 while withholding these two
+// conflicting source cards. This does not authorize other incomplete sales.
+const approvedUnresolvedSlots = new Map([
+	['papayaplay-6529', new Map([['r3', new Set([10])], ['r4', new Set([9])]])]
+]);
 
 function check(condition, message) {
 	if (!condition) errors.push(message);
@@ -232,12 +237,16 @@ for (const [cycleIndex, cycle] of (sale.cycles ?? []).entries()) {
 	check(isPositiveInteger(cycle.expectedOfferCount), `${context}.expectedOfferCount must be positive.`);
 	check(Array.isArray(cycle.unresolvedSlots), `${context}.unresolvedSlots must be an array.`);
 	check(Array.isArray(cycle.offers), `${context}.offers must be an array.`);
-	if (sale.status === 'published') {
-		check(cycle.unresolvedSlots.length === 0, `${context} cannot publish with unresolved slots.`);
-	}
 	const slots = new Set();
 	for (const unresolvedSlot of cycle.unresolvedSlots ?? []) {
 		check(isPositiveInteger(unresolvedSlot), `${context}.unresolvedSlots contains an invalid slot.`);
+		check(unresolvedSlot <= cycle.expectedOfferCount, `${context}.unresolvedSlots contains a slot beyond expectedOfferCount.`);
+		if (sale.status === 'published') {
+			check(
+				approvedUnresolvedSlots.get(sale.id)?.get(cycle.id)?.has(unresolvedSlot),
+				`${context} cannot publish with unapproved unresolved slot ${unresolvedSlot}.`
+			);
+		}
 		check(!slots.has(unresolvedSlot), `${context} repeats slot ${unresolvedSlot}.`);
 		slots.add(unresolvedSlot);
 	}
@@ -248,6 +257,7 @@ for (const [cycleIndex, cycle] of (sale.cycles ?? []).entries()) {
 		check(!offerIds.has(offer.id), `${offerContext}.id is duplicated: ${offer.id}`);
 		offerIds.add(offer.id);
 		check(isPositiveInteger(offer.slot), `${offerContext}.slot must be positive.`);
+		check(offer.slot <= cycle.expectedOfferCount, `${offerContext}.slot must not exceed expectedOfferCount.`);
 		check(!slots.has(offer.slot), `${offerContext}.slot is duplicated: ${offer.slot}`);
 		slots.add(offer.slot);
 		check(isNonEmpty(offer.name), `${offerContext}.name is required.`);
@@ -293,6 +303,9 @@ for (const [cycleIndex, cycle] of (sale.cycles ?? []).entries()) {
 
 const completeness = getFlashSaleCompleteness(sale, catalog);
 check(completeness.total === sale.expectedOfferCount, 'Sale captured plus unresolved total must equal expectedOfferCount.');
+if (completeness.unresolved > 0) {
+	warnings.push(`${completeness.unresolved} unresolved offer slots remain excluded from the published sale.`);
+}
 for (const itemId of snapshot.keys()) {
 	if (!referencedItems.has(itemId)) warnings.push(`Valuation snapshot contains unused item ${itemId}.`);
 }
