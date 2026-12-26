@@ -1,15 +1,16 @@
+import { asset } from '$app/paths';
 import {
 	expandOffers,
 	getEventStatus,
 	getExchangeCompleteness,
 	rankOffers
-} from '$lib/event-exchange.js';
+} from '#lib/event-exchange.js';
 import type {
 	ExchangeCatalog,
 	ExchangeEvent,
 	RankedExchangeOffer,
 	UnrankedExchangeOffer
-} from '$lib/types';
+} from '#lib/types.ts';
 import type { PageLoad } from './$types';
 
 type ExpandedOffer = RankedExchangeOffer | UnrankedExchangeOffer;
@@ -42,8 +43,8 @@ function offerView(offer: ExpandedOffer, rank: number | null) {
 
 export const load: PageLoad = async ({ fetch }) => {
 	const [catalogResponse, eventResponse] = await Promise.all([
-		fetch('/data/event-exchange/catalog.json'),
-		fetch('/data/event-exchange/current.json')
+		fetch(asset('data/event-exchange/catalog.json')),
+		fetch(asset('data/event-exchange/current.json'))
 	]);
 
 	if (!catalogResponse.ok || !eventResponse.ok) {

@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { catalogAsset } from '#lib/catalog-asset.ts';
 	import { onMount } from 'svelte';
-	import { remember } from '$lib/library.svelte';
+	import { remember } from '#lib/library.svelte.ts';
 	const draftKey = 'latools:runestone:v1';
 	let ready = $state(false);
 	let unsaved = $state(false);
-	import ToolTitle from '$lib/components/tool-title.svelte';
+	import ToolTitle from '#lib/components/tool-title.svelte';
 
 	import ArrowDownToLineIcon from '@lucide/svelte/icons/arrow-down-to-line';
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -14,15 +15,15 @@
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import { Separator } from '$lib/components/ui/separator';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as Card from '$lib/components/ui/card';
-	import * as Table from '$lib/components/ui/table';
-	import RunestoneCapture from '$lib/components/runestone-capture.svelte';
-	import { validateRunestoneImport } from '$lib/runestone-import.js';
-	import { cn } from '$lib/utils.js';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Separator } from '#lib/components/ui/separator/index.ts';
+	import * as Alert from '#lib/components/ui/alert/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import RunestoneCapture from '#lib/components/runestone-capture.svelte';
+	import { validateRunestoneImport } from '#lib/runestone-import.js';
+	import { cn } from '#lib/utils.ts';
 	import {
 		RUNESTONE_RUNES as runes,
 		RUNESTONE_SOURCE as source,
@@ -33,7 +34,7 @@
 		getBestRunestoneSelection,
 		moveRunestoneToBoostSlot,
 		toggleRunestone
-	} from '$lib/runestone.js';
+	} from '#lib/runestone.js';
 
 	const groups = [
 		{
@@ -209,7 +210,7 @@
 									>
 										<span class="rune-topline">
 											<img
-												src={`/runestone/runes/${rune.id}.png`}
+												src={catalogAsset(`runestone/runes/${rune.id}.png`)}
 												width="36"
 												height="36"
 												alt=""
@@ -331,7 +332,7 @@
 								</div>
 								{#if result.selectedRunes[slot - 1]}
 									<img
-										src={`/runestone/runes/${result.selectedRunes[slot - 1].id}.png`}
+										src={catalogAsset(`runestone/runes/${result.selectedRunes[slot - 1].id}.png`)}
 										alt=""
 										width="26"
 										height="26"

@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { catalogAsset } from '#lib/catalog-asset.ts';
 	import { resolve } from '$app/paths';
-	import { toolSuffix } from '$lib/tool-navigation';
+	import { toolSuffix } from '#lib/tool-navigation.ts';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
-	import { library, savePreferences } from '$lib/library.svelte';
+	import { library, savePreferences } from '#lib/library.svelte.ts';
 	import {
 		matchLibrary,
 		scopes,
@@ -11,15 +12,15 @@
 		type Scope,
 		type DocumentRow,
 		type ScriptRow
-	} from '$lib/library-search';
+	} from '#lib/library-search.ts';
 	import ToolArt from './tool-art.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import Search from '@lucide/svelte/icons/search';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import { Button } from '$lib/components/ui/button';
-	import { Switch } from '$lib/components/ui/switch';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 
 	let dialog: HTMLDialogElement;
 	let input = $state<HTMLInputElement>()!;
@@ -41,7 +42,7 @@
 		if (!indexes.has(name))
 			indexes.set(
 				name,
-				fetch('/search/' + name)
+				fetch(resolve('/search/[section]', { section: name }))
 					.then((response) => {
 						if (!response.ok) throw Error('Index unavailable');
 						return response.json();
@@ -102,7 +103,7 @@
 	}
 	async function readBuilds() {
 		try {
-			const { readSaves } = await import('$lib/spec-engine/persistence');
+			const { readSaves } = await import('#lib/spec-engine/persistence.ts');
 			saves = readSaves().map((save) => ({
 				key: 'specification',
 				title: save.name,
@@ -156,7 +157,7 @@
 
 <dialog
 	bind:this={dialog}
-	class:lookup={library.dialog === 'search'}
+	class={{ lookup: library.dialog === 'search' }}
 	aria-label={library.dialog === 'search' ? 'Search LaTale Tools' : 'Settings and references'}
 	oncancel={close}
 	onpointerdown={(e) => {
@@ -207,8 +208,8 @@
 							{g.name}<i class="sheen" aria-hidden="true"></i>
 						</div>
 						{#each g.items as item (item.href)}
-							{@const index = results.indexOf(item)}
-							{@const tool = resolveTool(item.key)}
+							{const index = $derived(results.indexOf(item))}
+							{const tool = $derived(resolveTool(item.key))}
 							<a
 								href={resolve(tool.href) + toolSuffix(tool, item.href)}
 								id={'result-' + index}
@@ -221,7 +222,7 @@
 								{#if item.image}<img
 										width="42"
 										height="42"
-										src={item.image}
+										src={catalogAsset(item.image)}
 										alt=""
 									/>{:else}<ToolArt {tool} size="42px" />{/if}
 								<span><b>{item.title}</b><small>{item.detail}</small></span>

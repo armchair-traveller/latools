@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { remember } from '$lib/library.svelte';
+	import { remember } from '#lib/library.svelte.ts';
 	import { page } from '$app/state';
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 	import Clock3Icon from '@lucide/svelte/icons/clock-3';
@@ -9,7 +9,7 @@
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
 	import LayoutListIcon from '@lucide/svelte/icons/layout-list';
 	import PackageSearchIcon from '@lucide/svelte/icons/package-search';
-	import ToolTitle from '$lib/components/tool-title.svelte';
+	import ToolTitle from '#lib/components/tool-title.svelte';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
@@ -20,19 +20,19 @@
 		calculatePersonalFlashSaleValue,
 		evaluateFlashSaleCycle,
 		rankPersonalFlashSaleOffers
-	} from '$lib/flash-sale.js';
-	import { Badge, type BadgeVariant } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import FlashSaleCaveats from '$lib/components/flash-sale-caveats.svelte';
-	import FlashSaleOfferGrid from '$lib/components/flash-sale-offer-grid.svelte';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as Card from '$lib/components/ui/card';
-	import * as Empty from '$lib/components/ui/empty';
-	import * as Field from '$lib/components/ui/field';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import { Separator } from '$lib/components/ui/separator';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
+	} from '#lib/flash-sale.js';
+	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import FlashSaleCaveats from '#lib/components/flash-sale-caveats.svelte';
+	import FlashSaleOfferGrid from '#lib/components/flash-sale-offer-grid.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Empty from '#lib/components/ui/empty/index.ts';
+	import * as Field from '#lib/components/ui/field/index.ts';
+	import * as InputGroup from '#lib/components/ui/input-group/index.ts';
+	import { Separator } from '#lib/components/ui/separator/index.ts';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

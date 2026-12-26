@@ -1,10 +1,10 @@
 <script lang="ts">
-	import * as Sheet from '$lib/components/ui/sheet';
-	import * as Field from '$lib/components/ui/field';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import { Button } from '$lib/components/ui/button';
-	import type { DungeonEarningsSnapshotPrice as Price } from '$lib/types';
-	import { formatCompactEly, normalizeElyInput, parseElyInput } from '$lib/ely.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import * as Field from '#lib/components/ui/field/index.ts';
+	import * as InputGroup from '#lib/components/ui/input-group/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { DungeonEarningsSnapshotPrice as Price } from '#lib/types.ts';
+	import { formatCompactEly, normalizeElyInput, parseElyInput } from '#lib/ely.js';
 	import { amount } from './display';
 
 	let {
@@ -85,9 +85,9 @@
 					<h3>{group.title}</h3>
 					<Field.Group class="gap-0">
 						{#each group.entries as price (price.itemId)}
-							{@const id = price.itemId}
-							{@const custom = Object.hasOwn(overrides, id)}
-							{@const hasError = invalid.includes(id)}
+							{const id = $derived(price.itemId)}
+							{const custom = $derived(Object.hasOwn(overrides, id))}
+							{const hasError = $derived(invalid.includes(id))}
 							<Field.Field class="gap-1 py-4" data-invalid={hasError}>
 								<div class="row">
 									<div>

@@ -18,7 +18,7 @@
   } = $props();
 </script>
 
-<label class="spec-number" class:compact title={hint}>
+<label class={['spec-number', { compact }]} title={hint}>
   <span>{label}</span>
   <input
     type="number"

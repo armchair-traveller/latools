@@ -12,4 +12,4 @@ export interface RunestoneDetector {
 	detect(source: CanvasImageSource): RunestoneDetection | null;
 }
 
-export function createRunestoneDetector(options?: { assetBase?: string }): Promise<RunestoneDetector>;
+export function createRunestoneDetector(runeUrl: (id: number) => string): Promise<RunestoneDetector>;

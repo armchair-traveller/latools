@@ -7,17 +7,26 @@ export const MAX_RUNESTONE_SLOTS = data.maxSlots;
 export const MAX_RUNESTONE_SCORE = data.maxScore;
 
 const runesById = new Map(RUNESTONE_RUNES.map((rune) => [rune.id, rune]));
+/** @param {number} score */
 const roundScore = (score) => Math.round(score * 10) / 10;
 
-/** Keep a selection in the same order as the wiki's unique, eight-slot picker. */
+/**
+ * Keep a selection in the same order as the wiki's unique, eight-slot picker.
+ * @param {readonly number[]} selectedIds
+ */
 function validSelection(selectedIds) {
 	if (!Array.isArray(selectedIds)) return [];
 	return [...new Set(selectedIds.filter((id) => runesById.has(id)))].slice(0, MAX_RUNESTONE_SLOTS);
 }
 
-/** The eighth rune contributes its score twice, only when all eight slots are filled. */
+/**
+ * The eighth rune contributes its score twice, only when all eight slots are filled.
+ * @param {readonly number[]} [selectedIds]
+ */
 export function calculateRunestoneScore(selectedIds = []) {
-	const selectedRunes = validSelection(selectedIds).map((id) => runesById.get(id));
+	const selectedRunes = validSelection(selectedIds)
+		.map((id) => runesById.get(id))
+		.filter((rune) => rune !== undefined);
 	const baseScore = roundScore(selectedRunes.reduce((sum, rune) => sum + rune.score, 0));
 	const eighthSlotBonus = selectedRunes.length === MAX_RUNESTONE_SLOTS
 		? selectedRunes[MAX_RUNESTONE_SLOTS - 1].score
@@ -39,7 +48,11 @@ export function calculateRunestoneScore(selectedIds = []) {
 	};
 }
 
-/** Selecting again removes a rune and closes its gap; a full selection rejects new runes. */
+/**
+ * Selecting again removes a rune and closes its gap; a full selection rejects new runes.
+ * @param {readonly number[]} selectedIds
+ * @param {number} id
+ */
 export function toggleRunestone(selectedIds, id) {
 	const selection = validSelection(selectedIds);
 	if (selection.includes(id)) return selection.filter((selectedId) => selectedId !== id);
@@ -47,7 +60,11 @@ export function toggleRunestone(selectedIds, id) {
 	return [...selection, id];
 }
 
-/** Match the wiki's "To slot 8": remove the chosen rune, shift left, and append it. */
+/**
+ * Match the wiki's "To slot 8": remove the chosen rune, shift left, and append it.
+ * @param {readonly number[]} selectedIds
+ * @param {number} id
+ */
 export function moveRunestoneToBoostSlot(selectedIds, id) {
 	const selection = validSelection(selectedIds);
 	if (!selection.includes(id) || selection.length !== MAX_RUNESTONE_SLOTS) return selection;

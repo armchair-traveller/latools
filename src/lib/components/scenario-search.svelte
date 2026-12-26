@@ -3,8 +3,8 @@
 	import { page } from '$app/state';
 	import Search from '@lucide/svelte/icons/search';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import { Input } from '$lib/components/ui/input';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import { titleFor, type ScenarioFilter, type ScenarioResult, type ReaderLanguage } from './scenario-nav';
 
 	let {
@@ -36,7 +36,8 @@
 	let results = $derived(open ? search({ query, type, chapter }) : []);
 	let placeholder = $derived(script ? 'Search story titles…' : 'Search quests, NPCs or items…');
 
-	afterNavigate(() => {
+	afterNavigate(({ shallow }) => {
+		if (shallow) return;
 		const q = page.url.searchParams.get('q');
 		if (q) {
 			query = q;

@@ -2,7 +2,7 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import Info from '@lucide/svelte/icons/info';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import type { DungeonEarningsEstimate } from '$lib/types';
+	import type { DungeonEarningsEstimate } from '#lib/types.ts';
 	import { amount, quantity } from './display';
 
 	let {
@@ -112,7 +112,7 @@
 {#snippet metric(label: string, total: number, contribution: number)}
 	<div class="metric">
 		<span>{label}</span>
-		<strong class:long={amount(total).length > 6} title={quantity(total) + ' Ely/h'}>
+		<strong class={{ long: amount(total).length > 6 }} title={quantity(total) + ' Ely/h'}>
 			{amount(total)} <small>Ely</small>
 		</strong>
 		{#if showBars}

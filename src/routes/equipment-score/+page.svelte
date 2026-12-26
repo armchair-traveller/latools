@@ -1,25 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { remember } from '$lib/library.svelte';
+	import { remember } from '#lib/library.svelte.ts';
 	const draftKey = 'latools:equipment-score:v1';
 	let ready = $state(false);
 	let unsaved = $state(false);
-	import ToolTitle from '$lib/components/tool-title.svelte';
+	import ToolTitle from '#lib/components/tool-title.svelte';
 
 	import { asset } from '$app/paths';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import InfoIcon from '@lucide/svelte/icons/info';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as Card from '$lib/components/ui/card';
-	import * as Field from '$lib/components/ui/field';
-	import * as Select from '$lib/components/ui/select';
-	import * as Table from '$lib/components/ui/table';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Alert from '#lib/components/ui/alert/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Field from '#lib/components/ui/field/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
 	import {
 		EQUIPMENT_SCORE_KIND_CONFIGS as configs,
 		EQUIPMENT_SCORE_KIND_GROUPS as groups,
@@ -34,7 +34,7 @@
 		type EquipmentScoreKind,
 		type EquipmentScoreGrade,
 		type EquipmentScoreProfile
-	} from '$lib/equipment-score.js';
+	} from '#lib/equipment-score.js';
 
 	const profiles: EquipmentScoreProfile[] = ['strMag', 'weapon', 'balance'];
 	let kind = $state<EquipmentScoreKind>('weapon');
@@ -161,7 +161,7 @@
 							<img
 								width="26"
 								height="26"
-								src={asset(`/equipment-score/${kind}.png`)}
+								src={asset(`equipment-score/${kind}.png`)}
 								alt=""
 							/>{config.label}
 						</span>

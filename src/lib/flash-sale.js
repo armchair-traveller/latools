@@ -1,12 +1,12 @@
 // @ts-check
 
-/** @typedef {import('$lib/types').FlashSaleAnalysis} FlashSaleAnalysis */
-/** @typedef {import('$lib/types').FlashSaleCatalog} FlashSaleCatalog */
-/** @typedef {import('$lib/types').FlashSaleConfidence} FlashSaleConfidence */
-/** @typedef {import('$lib/types').FlashSaleCycle} FlashSaleCycle */
-/** @typedef {import('$lib/types').FlashSaleOffer} FlashSaleOffer */
-/** @typedef {import('$lib/types').FlashSaleValuationSnapshot} FlashSaleValuationSnapshot */
-/** @typedef {import('$lib/types').EvaluatedFlashSaleOffer} EvaluatedFlashSaleOffer */
+/** @typedef {import('#lib/types.ts').FlashSaleAnalysis} FlashSaleAnalysis */
+/** @typedef {import('#lib/types.ts').FlashSaleCatalog} FlashSaleCatalog */
+/** @typedef {import('#lib/types.ts').FlashSaleConfidence} FlashSaleConfidence */
+/** @typedef {import('#lib/types.ts').FlashSaleCycle} FlashSaleCycle */
+/** @typedef {import('#lib/types.ts').FlashSaleOffer} FlashSaleOffer */
+/** @typedef {import('#lib/types.ts').FlashSaleValuationSnapshot} FlashSaleValuationSnapshot */
+/** @typedef {import('#lib/types.ts').EvaluatedFlashSaleOffer} EvaluatedFlashSaleOffer */
 
 const confidenceWeight = { high: 3, medium: 2, low: 1 };
 

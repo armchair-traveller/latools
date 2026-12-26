@@ -1,11 +1,11 @@
 // @ts-check
 
-/** @typedef {import('$lib/types').ExchangeCatalog} ExchangeCatalog */
-/** @typedef {import('$lib/types').ExchangeCatalogItem} ExchangeCatalogItem */
-/** @typedef {import('$lib/types').ExchangeEvent} ExchangeEvent */
-/** @typedef {import('$lib/types').ExchangeCompleteness} ExchangeCompleteness */
-/** @typedef {import('$lib/types').RankedExchangeOffer} RankedExchangeOffer */
-/** @typedef {import('$lib/types').UnrankedExchangeOffer} UnrankedExchangeOffer */
+/** @typedef {import('#lib/types.ts').ExchangeCatalog} ExchangeCatalog */
+/** @typedef {import('#lib/types.ts').ExchangeCatalogItem} ExchangeCatalogItem */
+/** @typedef {import('#lib/types.ts').ExchangeEvent} ExchangeEvent */
+/** @typedef {import('#lib/types.ts').ExchangeCompleteness} ExchangeCompleteness */
+/** @typedef {import('#lib/types.ts').RankedExchangeOffer} RankedExchangeOffer */
+/** @typedef {import('#lib/types.ts').UnrankedExchangeOffer} UnrankedExchangeOffer */
 
 /**
  * @param {ExchangeCatalog} catalog

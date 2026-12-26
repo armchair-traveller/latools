@@ -1,14 +1,14 @@
 // @ts-check
 
-/** @typedef {import('$lib/types').DungeonEarningsBuff} DungeonEarningsBuff */
-/** @typedef {import('$lib/types').DungeonEarningsCatalog} DungeonEarningsCatalog */
-/** @typedef {import('$lib/types').DungeonEarningsEstimate} DungeonEarningsEstimate */
-/** @typedef {import('$lib/types').DungeonEarningsEstimateInput} DungeonEarningsEstimateInput */
-/** @typedef {import('$lib/types').DungeonEarningsPriceKind} DungeonEarningsPriceKind */
-/** @typedef {import('$lib/types').DungeonEarningsPriceOverrides} DungeonEarningsPriceOverrides */
-/** @typedef {import('$lib/types').DungeonEarningsRewardRow} DungeonEarningsRewardRow */
-/** @typedef {import('$lib/types').DungeonEarningsServiceStrategyRow} DungeonEarningsServiceStrategyRow */
-/** @typedef {import('$lib/types').DungeonEarningsSnapshotPrice} DungeonEarningsSnapshotPrice */
+/** @typedef {import('#lib/types.ts').DungeonEarningsBuff} DungeonEarningsBuff */
+/** @typedef {import('#lib/types.ts').DungeonEarningsCatalog} DungeonEarningsCatalog */
+/** @typedef {import('#lib/types.ts').DungeonEarningsEstimate} DungeonEarningsEstimate */
+/** @typedef {import('#lib/types.ts').DungeonEarningsEstimateInput} DungeonEarningsEstimateInput */
+/** @typedef {import('#lib/types.ts').DungeonEarningsPriceKind} DungeonEarningsPriceKind */
+/** @typedef {import('#lib/types.ts').DungeonEarningsPriceOverrides} DungeonEarningsPriceOverrides */
+/** @typedef {import('#lib/types.ts').DungeonEarningsRewardRow} DungeonEarningsRewardRow */
+/** @typedef {import('#lib/types.ts').DungeonEarningsServiceStrategyRow} DungeonEarningsServiceStrategyRow */
+/** @typedef {import('#lib/types.ts').DungeonEarningsSnapshotPrice} DungeonEarningsSnapshotPrice */
 
 export const MARKET_SELLING_FEE_RATE = 0.01;
 // Retained as the documented game constant. Maintained reward rows already include
@@ -232,17 +232,17 @@ export function priceDungeonBuffs(buffs, snapshotPrices, priceOverrides = {}) {
 		const priceMode = buff.priceMode ?? 'snapshot';
 		const priceEditable = buff.priceEditable ?? true;
 		let directUnitPriceEly = null;
-		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
+		/** @type {import('#lib/types.ts').DungeonEarningsPriceSource} */
 		let directPriceSource = null;
 		let alternativeUnitPriceEly = null;
 		/** @type {number | null} */
 		let alternativeCostEly = null;
-		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
+		/** @type {import('#lib/types.ts').DungeonEarningsPriceSource} */
 		let alternativePriceSource = null;
 		/** @type {'direct' | 'alternative' | null} */
 		let chosenPricePath = null;
 		let unitPriceEly = null;
-		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
+		/** @type {import('#lib/types.ts').DungeonEarningsPriceSource} */
 		let priceSource = null;
 
 		if (priceMode === 'fixed-zero') {
@@ -402,7 +402,7 @@ export function calculateDungeonEarnings(input) {
 	const missingIncomePriceIds = [];
 	/** @type {Map<string, number | null>} */
 	const inventory = new Map();
-	/** @type {Map<string, { item: import('$lib/types').DungeonEarningsRewardItem, common: Omit<import('$lib/types').DungeonEarningsRewardRow, 'route'> & { route?: never } }>} */
+	/** @type {Map<string, { item: import('#lib/types.ts').DungeonEarningsRewardItem, common: Omit<import('#lib/types.ts').DungeonEarningsRewardRow, 'route'> & { route?: never } }>} */
 	const rewardDrafts = new Map();
 
 	for (const reward of profile.rewards) {
@@ -710,7 +710,7 @@ export function calculateDungeonEarnings(input) {
 	for (const id of buffOverrideIds) usedOverrideIds.add(id);
 
 	const marketRows = rewardRows.filter(
-		/** @returns {row is import('$lib/types').DungeonEarningsMarketRewardRow} */
+		/** @returns {row is import('#lib/types.ts').DungeonEarningsMarketRewardRow} */
 		(row) => row.route === 'market'
 	);
 	const perClear = {

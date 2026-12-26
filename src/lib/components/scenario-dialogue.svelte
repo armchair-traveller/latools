@@ -1,12 +1,12 @@
 <script lang="ts">
+	import { catalogAsset } from '#lib/catalog-asset.ts';
 	import GitBranchIcon from '@lucide/svelte/icons/git-branch';
 	import Repeat2Icon from '@lucide/svelte/icons/repeat-2';
-	import { base } from '$app/paths';
-	import * as Avatar from '$lib/components/ui/avatar';
-	import { Badge } from '$lib/components/ui/badge';
-	import { cn } from '$lib/utils';
-	import { scenarioScriptText, scriptPortrait, scriptSpeakerName } from '$lib/scenario-script.js';
-	import type { DialogueLine } from '$lib/scenario-script-types';
+	import * as Avatar from '#lib/components/ui/avatar/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { cn } from '#lib/utils.ts';
+	import { scenarioScriptText, scriptPortrait, scriptSpeakerName } from '#lib/scenario-script.js';
+	import type { DialogueLine } from '#lib/scenario-script-types.ts';
 
 	let {
 		lines,
@@ -26,14 +26,14 @@
 {#snippet dialogue(entries: DialogueLine[], prefix: string, depth = 0)}
 	<ol class="dialogue-list">
 		{#each entries as line, lineIndex (`${prefix}-${line.id}-${lineIndex}`)}
-			{@const speaker = scriptSpeakerName(line, playerName, language)}
-			{@const portraitId = scriptPortrait(line, speakers)}
+			{const speaker = $derived(scriptSpeakerName(line, playerName, language))}
+			{const portraitId = $derived(scriptPortrait(line, speakers))}
 			<li class="dialogue-entry">
 				{#if line.speaker}
 					<div class="spoken-line">
 						<Avatar.Root class="portrait">
 							{#if portraitId !== undefined}
-								<Avatar.Image src={`${base}/npc/${portraitId}.png`} alt="" loading="lazy" />
+								<Avatar.Image src={catalogAsset(`npc/${portraitId}.png`)} alt="" loading="lazy" />
 							{/if}
 							<Avatar.Fallback class="bg-transparent text-white">{speaker.slice(0, 2).toUpperCase()}</Avatar.Fallback>
 						</Avatar.Root>

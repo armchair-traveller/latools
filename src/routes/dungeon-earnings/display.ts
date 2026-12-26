@@ -1,5 +1,5 @@
-import type { DungeonEarningsPriceSource, DungeonEarningsRewardRoute } from '$lib/types';
-import { formatCompactElyAmount } from '$lib/ely.js';
+import type { DungeonEarningsPriceSource, DungeonEarningsRewardRoute } from '#lib/types.ts';
+import { formatCompactElyAmount } from '#lib/ely.js';
 
 const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 

@@ -1,15 +1,15 @@
 import { error } from '@sveltejs/kit';
 import { asset } from '$app/paths';
-import type { ScenarioGuide, GlobalScenarioGuide } from '$lib/types';
-import type { ArchiveIndex } from '$lib/scenario-script-types';
+import type { ScenarioGuide, GlobalScenarioGuide } from '#lib/types.ts';
+import type { ArchiveIndex } from '#lib/scenario-script-types.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {
 	const [original, global, speakers] = await Promise.all([
-		fetch(asset('/data/scenario/index.json')),
-		fetch(asset('/data/scenario/en.json')),
+		fetch(asset('data/scenario/index.json')),
+		fetch(asset('data/scenario/en.json')),
 		// Guide text stays available if the optional portrait index is missing.
-		fetch(asset('/data/scenario-script/index.json'))
+		fetch(asset('data/scenario-script/index.json'))
 			.then(async (response) => (response.ok ? ((await response.json()) as ArchiveIndex).speakers : {}))
 			.catch(() => ({}))
 	]);

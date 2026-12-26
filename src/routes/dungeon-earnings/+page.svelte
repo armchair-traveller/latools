@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { afterNavigate, replaceState } from '$app/navigation';
-	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { page, type ReadonlyURL } from '$app/state';
 	import { SvelteSet } from 'svelte/reactivity';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
@@ -14,13 +13,13 @@
 	import CircleQuestion from '@lucide/svelte/icons/circle-question-mark';
 	import Info from '@lucide/svelte/icons/info';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import ToolTitle from '$lib/components/tool-title.svelte';
-	import * as Field from '$lib/components/ui/field';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import * as Select from '$lib/components/ui/select';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { remember } from '$lib/library.svelte';
-	import { calculateDungeonEarnings, priceDungeonBuffs } from '$lib/dungeon-earnings.js';
+	import ToolTitle from '#lib/components/tool-title.svelte';
+	import * as Field from '#lib/components/ui/field/index.ts';
+	import * as InputGroup from '#lib/components/ui/input-group/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import { remember } from '#lib/library.svelte.ts';
+	import { calculateDungeonEarnings, priceDungeonBuffs } from '#lib/dungeon-earnings.js';
 	import { restoreOverrides, reviewPrices } from './prices.js';
 	import Estimate from './estimate.svelte';
 	import Breakdown from './breakdown.svelte';
@@ -417,7 +416,7 @@
 		clearTimes[profileKey] = { ...selectedTime, [part]: value };
 	}
 
-	function loadProfile(url: URL) {
+	function loadProfile(url: ReadonlyURL) {
 		const id = url.searchParams.get('dungeon');
 		const mode = url.searchParams.get('difficulty');
 		if (id && data.catalog.dungeons.some((d) => d.id === id)) selectedDungeonId = id;
@@ -426,8 +425,8 @@
 		resetPending = false;
 	}
 
-	afterNavigate(({ to }) => {
-		if (hydrated && to) loadProfile(to.url);
+	afterNavigate(({ to, shallow }) => {
+		if (hydrated && to && !shallow) loadProfile(to.url);
 	});
 
 	function changeProfile(id: string, mode: string) {
@@ -437,11 +436,12 @@
 		if (!calculation) expanded = false;
 		resetPending = false;
 		// Keep incoming search links consistent when a player edits the profile.
-		if (page.url.searchParams.has('dungeon') || page.url.searchParams.has('difficulty')) {
-			const url = new URL(page.url);
+		const current = page.shallow?.url ?? page.url;
+		if (current.searchParams.has('dungeon') || current.searchParams.has('difficulty')) {
+			const url = new URL(current.href);
 			url.searchParams.set('dungeon', id);
 			url.searchParams.set('difficulty', mode);
-			replaceState(resolve(`/dungeon-earnings?${url.searchParams}${url.hash}`), page.state);
+			void goto(url, { shallow: true, replace: true, state: page.state });
 		}
 	}
 
@@ -663,7 +663,7 @@
 {/snippet}
 
 {#snippet timeField(part: keyof TimeInput)}
-	{@const minutes = part === 'minutes'}
+	{const minutes = $derived(part === 'minutes')}
 	<InputGroup.Root>
 		<InputGroup.Input
 			id={'clear-' + part}
@@ -745,7 +745,7 @@
 				</div>
 			</Field.Field>
 		</div>
-		<p id="clear-hint" class="hint" class:invalid={!!timeError}>
+		<p id="clear-hint" class={['hint', { invalid: !!timeError }]}>
 			{timeError ?? 'Include loading and reset time.'}
 		</p>
 		{#if showTimeHelp}
@@ -784,11 +784,9 @@
 					</div>
 				{/if}
 				{#each section.buffs as buff (buff.id)}
-					{@const chosen = selectedBuffIds.includes(buff.id)}
+					{const chosen = $derived(selectedBuffIds.includes(buff.id))}
 					<label
-						class="buff"
-						class:chosen
-						class:optional={!section.exclusive}
+						class={['buff', { chosen, optional: !section.exclusive }]}
 						title={(buff.description ? buff.description + ' · ' : '') +
 							quantity(buff.durationSeconds / 60) +
 							' min · ' +
@@ -845,7 +843,7 @@
 {/snippet}
 
 <div class="earnings">
-	<div class="calculator" class:wide={fullView}>
+	<div class={['calculator', { wide: fullView }]}>
 		{#if fullView}
 			<div class="strip">
 				<div class="compact">{@render dungeonPicker(true)}</div>
@@ -931,11 +929,11 @@
 						<thead><tr><th>Reward</th><th>Route</th><th>Per clear</th></tr></thead>
 						<tbody>
 							{#each selectedProfile.rewards as reward (reward.itemId)}
-								{@const item = rewardItemsById.get(reward.itemId)}
+								{const item = $derived(rewardItemsById.get(reward.itemId))}
 								<tr>
 									<th scope="row">{item?.name ?? reward.itemId}</th>
 									<td
-										><span class:market={item?.route === 'market'}
+										><span class={{ market: item?.route === 'market' }}
 											>{routeLabel(item?.route ?? 'pending')}</span
 										></td
 									>

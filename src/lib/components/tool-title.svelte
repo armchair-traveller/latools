@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
-	import { getActiveTool } from '$lib/tool-navigation';
+	import { getActiveTool } from '#lib/tool-navigation.ts';
 	import ToolArt from './tool-art.svelte';
 	import Favorite from './favorite.svelte';
 	let { children }: { children?: Snippet } = $props();

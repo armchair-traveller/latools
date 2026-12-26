@@ -3,17 +3,17 @@
 	import { onMount } from 'svelte';
 	import { page, navigating } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
-	import AppSidebar from '$lib/components/app-sidebar.svelte';
-	import LibraryDialog from '$lib/components/library-dialog.svelte';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import AppSidebar from '#lib/components/app-sidebar.svelte';
+	import LibraryDialog from '#lib/components/library-dialog.svelte';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
 	import {
 		SIDEBAR_COOKIE_MAX_AGE,
 		SIDEBAR_COOKIE_NAME
-	} from '$lib/components/ui/sidebar/constants';
-	import { getActiveTool, getCategory } from '$lib/tool-navigation';
-	import { library, initializeLibrary, remember, savePreferences } from '$lib/library.svelte';
-	import Favorite from '$lib/components/favorite.svelte';
+	} from '#lib/components/ui/sidebar/constants.ts';
+	import { getActiveTool, getCategory } from '#lib/tool-navigation.ts';
+	import { library, initializeLibrary, remember, savePreferences } from '#lib/library.svelte.ts';
+	import Favorite from '#lib/components/favorite.svelte';
 	import PanelLeft from '@lucide/svelte/icons/panel-left';
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
@@ -30,7 +30,8 @@
 	let drawer = $state(false);
 	let home = $derived(page.url.pathname === '/');
 	onMount(initializeLibrary);
-	afterNavigate(() => {
+	afterNavigate(({ shallow }) => {
+		if (shallow) return;
 		drawer = false;
 		library.dialog = null;
 		if (tool && !page.error) remember(tool.key);
@@ -77,7 +78,7 @@
 			<AppSidebar onclose={() => (drawer = false)} />
 		</Sheet.Content>
 	</Sheet.Root>
-	<div class="shell" class:collapsed={!sidebarOpen} data-route={tool?.key ?? 'home'}>
+	<div class={['shell', { collapsed: !sidebarOpen }]} data-route={tool?.key ?? 'home'}>
 		<aside class="desktop-nav"><AppSidebar collapse={toggle} /></aside>
 		<div class="workspace-main">
 			<header class="mobilebar">
@@ -137,7 +138,7 @@
 					<PanelLeft size={19} />
 				</button>
 			{/if}
-			<main id="content" tabindex="-1" class:tool-body={!home} aria-busy={!!navigating.to}>
+			<main id="content" tabindex="-1" class={{ 'tool-body': !home }} aria-busy={!!navigating.to}>
 				{@render children()}
 			</main>
 		</div>

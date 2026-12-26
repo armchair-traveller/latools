@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Input } from "$lib/components/ui/input/index.js";
-	import { cn } from "$lib/utils.js";
+	import { Input } from "#lib/components/ui/input/index.ts";
+	import { cn } from "#lib/utils.ts";
 	import type { ComponentProps } from "svelte";
 
 	let {
@@ -16,6 +16,6 @@
 	bind:value
 	data-slot="sidebar-input"
 	data-sidebar="input"
-	class={cn("h-8 w-full bg-background shadow-none", className)}
+	class={cn("bg-background h-8 w-full shadow-none", className)}
 	{...restProps}
 />

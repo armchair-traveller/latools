@@ -1,16 +1,26 @@
 import snapshot from './data/enhancement-calculator.json' with { type: 'json' };
 
-/** Numerical snapshot and calculation rules from the wiki's public calculator bundle. */
+/** @import * as api from './enhancement-calculator.d.ts' */
+
+/**
+ * Numerical snapshot and calculation rules from the wiki's public calculator bundle.
+ * @type {typeof api.enhancementSource}
+ */
 export const enhancementSource = snapshot.source;
+/** @type {api.EnhancementEquipment[]} */
 export const enhancementEquipment = snapshot.equipment;
+/** @type {api.EnhancementDungeon[]} */
 export const enhancementDungeons = snapshot.dungeons;
+/** @type {api.EnhancementSelection[]} */
 export const defaultEnhancementSelections = [
 	{ selectionId: 1, equipmentId: 'badge1', currentStage: 0 }
 ];
 
 const equipmentById = new Map(enhancementEquipment.map((equipment) => [equipment.id, equipment]));
 
+/** @param {api.EnhancementMaterialCost[]} costs */
 function sumMaterials(costs) {
+	/** @type {Map<string, api.EnhancementMaterialCost>} */
 	const totals = new Map();
 	for (const cost of costs) {
 		const previous = totals.get(cost.materialId);
@@ -23,6 +33,7 @@ function sumMaterials(costs) {
  * Preserve the wiki's remaining-stage sums and expected dungeon yield calculation.
  * Shared materials are aggregated before dividing by yield. Materials from the same
  * dungeon drop together, so its slowest material determines the number of clears.
+ * @type {typeof api.calculateEnhancement}
  */
 export function calculateEnhancement(selections, difficultyByDungeon = {}, pointRewardsByDungeon = {}) {
 	const selectedEquipment = selections.flatMap((selection) => {

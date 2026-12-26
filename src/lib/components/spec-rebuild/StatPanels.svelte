@@ -1,5 +1,5 @@
 <script lang="ts">
-  import * as E from "$lib/spec-engine/engine.js";
+  import * as E from "#lib/spec-engine/engine.js";
   import { bonusRows, type Profile } from "./build";
   import { fmt } from "./format";
 
@@ -10,8 +10,8 @@
   const active = (side: E.CombatSide) => hybrid || stats.isPhysicalJob === (side === "physical");
   const total = (key: string, side: E.CombatSide) =>
     active(side) ? fmt(hybrid ? computedSides[side][key] : computed[key]) : "—";
-  const raw = (key: string, side?: E.CombatSide) => (side && hybrid ? sideStats[side][key] : stats[key]);
-  function update(key: string, value: string, side?: E.CombatSide) {
+  const raw = (key: E.BaseStatKey, side?: E.CombatSide) => (side && hybrid ? sideStats[side][key] : stats[key]);
+  function update(key: E.BaseStatKey, value: string, side?: E.CombatSide) {
     const parsed = Math.max(0, Number(value) || 0);
     const number = key === "penetration" ? Math.min(100, parsed) : parsed;
     if (side && hybrid) stats = E.updateHybridCombatStat(stats, side, key, number);
@@ -29,10 +29,10 @@
   const editable = [
     ["Penetration %", "penetration"],
     ["Back attack damage", "backAttackDmg"],
-  ];
+  ] as const;
 </script>
 
-{#snippet field(key: string, label: string, side?: E.CombatSide)}
+{#snippet field(key: E.BaseStatKey, label: string, side?: E.CombatSide)}
   <input
     aria-label={label}
     type="number"
@@ -87,9 +87,9 @@
     </div>
     <div class="line head"><span>Bonus</span><span>Flat +</span><span>Final %</span></div>
     {#each bonusRows as row (row[1])}
-      {@const shared = row[1].includes("Extra")}
+      {const shared = $derived(row[1].includes("Extra"))}
       {#each sides.filter((side) => (shared ? side === "physical" : active(side))) as side (side)}
-        {@const suffix = hybrid && !shared ? (side === "physical" ? " (P)" : " (M)") : ""}
+        {const suffix = $derived(hybrid && !shared ? (side === "physical" ? " (P)" : " (M)") : "")}
         <div class="line">
           <span>{row[0]}{suffix}</span>
           {@render field(row[1], row[0] + " flat bonus " + side, shared ? undefined : side)}

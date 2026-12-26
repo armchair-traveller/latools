@@ -6,8 +6,8 @@
   import Info from "@lucide/svelte/icons/info";
   import Settings from "@lucide/svelte/icons/sliders-horizontal";
   import MapPin from "@lucide/svelte/icons/map-pin";
-  import * as E from "$lib/spec-engine/engine.js";
-  import type { SavedSpec } from "$lib/spec-engine/persistence";
+  import * as E from "#lib/spec-engine/engine.js";
+  import type { SavedSpec } from "#lib/spec-engine/persistence.ts";
   import { type Profile, profile, restore, damageRows, inputRows } from "./build";
   import { fmt, compact, percent, ratio, label, skillLabel } from "./format";
   import NumberField from "./NumberField.svelte";
@@ -131,7 +131,7 @@
 
 {#snippet columns()}
   {#each [a, b] as item, i (i)}
-    <th class:short={abbreviate} title={item.name} aria-label={(i ? "B" : "A") + " · " + item.name}>
+    <th class={{ short: abbreviate }} title={item.name} aria-label={(i ? "B" : "A") + " · " + item.name}>
       <span>{item.name}</span><b>{i ? "B" : "A"}</b>
     </th>
   {/each}
@@ -152,7 +152,7 @@
       {#if i === 1}<button class="swap" aria-label="Swap builds" title="Swap builds" onclick={swap}>
           <ArrowLeftRight size={18} />
         </button>{/if}
-      <div class="build panel" class:second={i === 1}>
+      <div class={['build panel', { second: i === 1 }]}>
         <span class="ident">{i ? "B" : "A"}</span>
         <label class="choice">
           <small>{i ? "Compare with" : "Baseline"}</small>
@@ -273,7 +273,7 @@
           </select>
         </label>
       </div>
-      <div class:precise={exact}>
+      <div class={{ precise: exact }}>
         <table aria-label="Dungeon damage">
           <thead>
             <tr>
@@ -290,7 +290,7 @@
                 </th>
                 <td title={fmt(row.before)}>{exact ? fmt(row.before) : compact(row.before)}</td>
                 <td title={fmt(row.after)}>{exact ? fmt(row.after) : compact(row.after)}</td>
-                <td class:positive={row.after > row.before} class:negative={row.after < row.before}>
+                <td class={{ positive: row.after > row.before, negative: row.after < row.before }}>
                   {row.before && Number.isFinite(row.after) ? percent(ratio(row.before, row.after)) : "—"}
                 </td>
               </tr>
@@ -317,12 +317,11 @@
     <aside class="panel changes">
       <h3>Changed inputs <span class="count">{changes.length}</span></h3>
       {#each changes.slice(0, 4) as row (row.name)}
-        {@const delta = row.after - row.before}
+        {const delta = $derived(row.after - row.before)}
         <div class="change">
           <div class="spread">
             <b><img alt="" src={icon(row.key)} />{row.name}</b><strong
-              class:positive={delta > 0}
-              class:negative={delta < 0}
+              class={{ positive: delta > 0, negative: delta < 0 }}
             >
               {delta > 0 ? "+" : ""}{number(delta)}
             </strong>
@@ -348,10 +347,10 @@
           <thead><tr><th>Stat</th>{@render columns()}<th>Change</th></tr></thead>
           <tbody>
             {#each inputs as row (row.name)}
-              {@const delta = row.after - row.before}
+              {const delta = $derived(row.after - row.before)}
               <tr>
                 <th scope="row">{row.name}</th><td>{number(row.before)}</td><td>{number(row.after)}</td>
-                <td class:positive={delta > 0} class:negative={delta < 0}>
+                <td class={{ positive: delta > 0, negative: delta < 0 }}>
                   {delta > 0 ? "+" : ""}{number(delta)}
                 </td>
               </tr>

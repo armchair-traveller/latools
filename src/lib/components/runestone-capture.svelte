@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
+	import { catalogAsset } from '#lib/catalog-asset.ts';
 	import { onDestroy, tick } from 'svelte';
 	import ImagePlusIcon from '@lucide/svelte/icons/image-plus';
 	import MonitorUpIcon from '@lucide/svelte/icons/monitor-up';
 	import SquareIcon from '@lucide/svelte/icons/square';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import { validateRunestoneImport } from '$lib/runestone-import.js';
-	import { cn } from '$lib/utils.js';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { validateRunestoneImport } from '#lib/runestone-import.js';
+	import { cn } from '#lib/utils.ts';
 
 	type Bounds = { x: number; y: number; width: number; height: number };
 	type Detection = { ids: number[]; bounds: Bounds; confidence: number };
@@ -80,8 +80,8 @@
 
 	async function getDetector(): Promise<Detector> {
 		if (!detectorPromise) {
-			detectorPromise = import('$lib/runestone-detection.js')
-				.then(({ createRunestoneDetector }) => createRunestoneDetector({ assetBase: asset('/runestone/runes') }))
+			detectorPromise = import('#lib/runestone-detection.js')
+				.then(({ createRunestoneDetector }) => createRunestoneDetector((id) => catalogAsset(`runestone/runes/${id}.png`)))
 				.catch((error: unknown) => {
 					detectorPromise = null;
 					throw error;

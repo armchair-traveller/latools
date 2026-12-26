@@ -1,5 +1,5 @@
 <script lang="ts">
-  import * as E from "$lib/spec-engine/engine.js";
+  import * as E from "#lib/spec-engine/engine.js";
   import Help from "./Help.svelte";
   let {
     computed,

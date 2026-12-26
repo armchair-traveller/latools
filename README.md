@@ -26,15 +26,18 @@ A growing collection of English-language LaTale fan utilities, including a scena
 
 ## Development
 
+Use Node.js 26 LTS and npm 12.2.3 or newer. Node.js 24.15+ in the 24.x line also works. The npm 12 lockfile includes a declaration patch for Bits UI.
+
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Useful checks:
+Run these checks before publishing changes.
 
 ```sh
 npm run check
+npm run check:types
 npm run check:event-exchange
 npm run check:flash-sale
 npm run check:scenario
@@ -44,7 +47,13 @@ npm test
 npm run build
 ```
 
-The app uses the current SvelteKit CLI defaults with TypeScript, Tailwind CSS, `@sveltejs/adapter-vercel`, and shadcn-svelte.
+The app uses SvelteKit 3, Svelte 5 runes, TypeScript 7, Tailwind CSS, `@sveltejs/adapter-vercel`, and shadcn-svelte. The prepare script generates `$app/tsconfig`. Use `#lib/` imports with file extensions for shared modules.
+
+### Dependency maintenance
+
+- Bits UI 2.24.3 ships a self-importing declaration for the focus scope. The npm patch restores the named class alongside the default component for TypeScript 7. Remove the patch and update the version together when the upstream declaration is fixed. Run both type checks and test opening and dismissing the mobile sidebar.
+- The `runed` override keeps Bits UI and `svelte-toolbelt` on a release that supports SvelteKit 3. The `tar` override updates the copy used by `@mapbox/node-pre-gyp` through the Vercel adapter. Revisit both overrides when updating those dependencies.
+- Keep the npm version in `vercel.json` aligned with `packageManager` so deployments apply the same patch as local installs.
 
 See [`docs/event-exchange-maintenance.md`](docs/event-exchange-maintenance.md) and [`docs/flash-sale-maintenance.md`](docs/flash-sale-maintenance.md) for the Codex-assisted update workflows. Raw screenshots, drafts, and generated review sheets stay under the ignored `.cache/` directory.
 

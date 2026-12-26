@@ -2,8 +2,8 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Gift from '@lucide/svelte/icons/gift';
 	import Leaf from '@lucide/svelte/icons/leaf';
-	import { scenarioText } from '$lib/scenario-guide.js';
-	import type { ScenarioItem, ScenarioStep } from '$lib/types';
+	import { scenarioText } from '#lib/scenario-guide.js';
+	import type { ScenarioItem, ScenarioStep } from '#lib/types.ts';
 	import type { ReaderLanguage } from './scenario-nav';
 
 	let {

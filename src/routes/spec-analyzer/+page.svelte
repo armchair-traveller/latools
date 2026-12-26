@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { afterNavigate, replaceState } from "$app/navigation";
-  import { resolve } from "$app/paths";
+  import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import FolderOpen from "@lucide/svelte/icons/folder-open";
   import Download from "@lucide/svelte/icons/download";
@@ -10,15 +9,15 @@
   import X from "@lucide/svelte/icons/x";
   import Sliders from "@lucide/svelte/icons/sliders-horizontal";
   import Upload from "@lucide/svelte/icons/upload";
-  import { remember } from "$lib/library.svelte";
-  import ToolTitle from "$lib/components/tool-title.svelte";
-  import BuildComparison from "$lib/components/spec-rebuild/BuildComparison.svelte";
-  import { type Workspace, example, restore, profile } from "$lib/components/spec-rebuild/build";
-  import { fmt, compact, percent, ratio, label, skillLabel } from "$lib/components/spec-rebuild/format";
-  import { updateActualField } from "$lib/spec-engine/actual-fields";
-  import { summarizeStats, efficiencyBasis, scaleEfficiency } from "$lib/spec-engine/summary";
-  import * as Tooltip from "$lib/components/ui/tooltip";
-  import * as E from "$lib/spec-engine/engine.js";
+  import { remember } from "#lib/library.svelte.ts";
+  import ToolTitle from "#lib/components/tool-title.svelte";
+  import BuildComparison from "#lib/components/spec-rebuild/BuildComparison.svelte";
+  import { type Workspace, example, restore, profile } from "#lib/components/spec-rebuild/build.ts";
+  import { fmt, compact, percent, ratio, label, skillLabel } from "#lib/components/spec-rebuild/format.ts";
+  import { updateActualField } from "#lib/spec-engine/actual-fields.ts";
+  import { summarizeStats, efficiencyBasis, scaleEfficiency } from "#lib/spec-engine/summary.ts";
+  import * as Tooltip from "#lib/components/ui/tooltip/index.ts";
+  import * as E from "#lib/spec-engine/engine.js";
   import {
     readSaves,
     readDraft,
@@ -29,11 +28,11 @@
     downloadSpec,
     exportReport,
     type SavedSpec,
-  } from "$lib/spec-engine/persistence";
-  import NumberField from "$lib/components/spec-rebuild/NumberField.svelte";
-  import Help from "$lib/components/spec-rebuild/Help.svelte";
-  import StatPanels from "$lib/components/spec-rebuild/StatPanels.svelte";
-  import EnchantDetails from "$lib/components/spec-rebuild/EnchantDetails.svelte";
+  } from "#lib/spec-engine/persistence.ts";
+  import NumberField from "#lib/components/spec-rebuild/NumberField.svelte";
+  import Help from "#lib/components/spec-rebuild/Help.svelte";
+  import StatPanels from "#lib/components/spec-rebuild/StatPanels.svelte";
+  import EnchantDetails from "#lib/components/spec-rebuild/EnchantDetails.svelte";
   const defaults = example();
   let workspace = $state<Workspace>(example());
   let activeTab = $state("basic");
@@ -92,6 +91,7 @@
     { key: "skills", label: "Skills" },
     { key: "actual", label: "Actual damage" },
   ];
+  const moreTabActive = $derived(tabs.slice(3).some((t) => t.key === activeTab));
   let stats = $derived(workspace.stats);
   let settings = $derived(workspace.calculationSettings);
   let directSkills = $derived(E.directHitSkills.filter((s) => s.job === workspace.selectedJob));
@@ -259,7 +259,17 @@
     ["Boss direct hit", "bossDirect"],
     ["Normal placement", "normalPlacement"],
     ["Boss placement", "bossPlacement"],
-  ];
+  ] as const;
+  const defenseRows = [
+    ["Normal defense", "customNormalDefense"],
+    ["Boss defense", "customBossDefense"],
+    ["Normal damage reduction", "customNormalDmgReduction"],
+    ["Boss damage reduction", "customBossDmgReduction"],
+    ["Normal reduction %", "normalGuard"],
+    ["Boss reduction %", "bossGuard"],
+    ["Normal critical resistance %", "normalElasticity"],
+    ["Boss critical resistance %", "bossElasticity"],
+  ] as const;
   const rangeRows = [
     ["Direct · Noncritical", "directNoncrit"],
     ["Direct · Critical", "directCrit"],
@@ -382,9 +392,9 @@
     workspace.stats = {
       ...E.DEFAULT_BASE_STATS,
       ...Object.fromEntries(
-        Object.keys(E.DEFAULT_BASE_STATS)
-          .filter((k) => typeof E.DEFAULT_BASE_STATS[k] === "number")
-          .map((k) => [k, 0]),
+        Object.entries(E.DEFAULT_BASE_STATS)
+          .filter(([, value]) => typeof value === "number")
+          .map(([key]) => [key, 0]),
       ),
     };
     workspace.selectedSummon = "없음";
@@ -414,19 +424,11 @@
   }
   function clearLink() {
     linked = "";
-    if (!page.url.searchParams.has("build")) return;
-    const url = new URL(page.url);
+    const current = page.shallow?.url ?? page.url;
+    if (!current.searchParams.has("build")) return;
+    const url = new URL(current.href);
     url.searchParams.delete("build");
-    replaceState(
-      resolve(
-        url.search
-          ? `/spec-analyzer?${url.searchParams}${url.hash}`
-          : url.hash
-            ? `/spec-analyzer#${url.hash.slice(1)}`
-            : "/spec-analyzer",
-      ),
-      page.state,
-    );
+    void goto(url, { shallow: true, replace: true, state: page.state });
   }
   function tab(key: string) {
     if (key !== "compare") clearLink();
@@ -483,7 +485,7 @@
     pending = undefined;
   }
   function compareWith(id: string) {
-    if (linked && id !== linked && page.url.searchParams.get("build") === linked) clearLink();
+    if (linked && id !== linked && (page.shallow?.url ?? page.url).searchParams.get("build") === linked) clearLink();
     tab("compare");
     left = "";
     right = id;
@@ -650,7 +652,8 @@
     skillJob = workspace.selectedJob;
     draftReady = true;
   });
-  afterNavigate(({ to }) => {
+  afterNavigate(({ to, shallow }) => {
+    if (shallow) return;
     const key = to?.url.searchParams.get("build");
     if (!key) {
       linked = "";
@@ -704,8 +707,7 @@
     <nav class="tabs" aria-label="Analyzer sections">
       {#each tabs as item, i (item.key)}
         <button
-          class:optional={i >= 3 || (i === 2 && tabs.slice(3).some((t) => t.key === activeTab))}
-          class:active={activeTab === item.key}
+          class={{ optional: i >= 3 || (i === 2 && moreTabActive), active: activeTab === item.key }}
           aria-current={activeTab === item.key ? "page" : undefined}
           onclick={() => tab(item.key)}
         >
@@ -846,16 +848,21 @@
                       </label><Help
                         text="Replace the selected dungeon's defense, reduction, damage reduction percent, and critical resistance. All tabs use the same values."
                       />
-                    </legend>{#each [["Normal defense", "customNormalDefense"], ["Boss defense", "customBossDefense"], ["Normal damage reduction", "customNormalDmgReduction"], ["Boss damage reduction", "customBossDmgReduction"], ["Normal reduction %", "normalGuard"], ["Boss reduction %", "bossGuard"], ["Normal critical resistance %", "normalElasticity"], ["Boss critical resistance %", "bossElasticity"]] as row (row[1])}<NumberField
-                        label={row[0]}
+                    </legend>
+                    {#each defenseRows as [name, key] (key)}
+                      {const divisor = $derived(key.endsWith("Elasticity") ? 10 : 1)}
+                      <NumberField
+                        label={name}
                         bind:value={
-                          () => Number(settings[row[1]] ?? 0) / (row[1].endsWith("Elasticity") ? 10 : 1),
-                          (v) => (settings[row[1]] = v * (row[1].endsWith("Elasticity") ? 10 : 1))
+                          () => (settings[key] ?? 0) / divisor,
+                          (v) => (settings[key] = v * divisor)
                         }
                         min={0}
-                        max={row[1].endsWith("Guard") || row[1].endsWith("Elasticity") ? 100 : undefined}
+                        max={key.endsWith("Guard") || key.endsWith("Elasticity") ? 100 : undefined}
                         compact
-                      />{/each}<button onclick={fillDungeon}>Fill current dungeon values</button>
+                      />
+                    {/each}
+                    <button onclick={fillDungeon}>Fill current dungeon values</button>
                   </fieldset>
                   <fieldset>
                     <legend>Damage calculation</legend><label class="stack-label">
@@ -1138,7 +1145,7 @@
                     <div class="enchant-line">
                       <span>{row[0]}</span>
                       {#each ["oldEnchant", "newEnchant"] as key (key)}
-                        {@const option = workspace[key as "oldEnchant" | "newEnchant"]}
+                        {const option = $derived(workspace[key as "oldEnchant" | "newEnchant"])}
                         <input
                           type="number"
                           step="any"
@@ -1289,7 +1296,7 @@
                     <th>Stat</th>{#each settingLabels as name (name)}<th>{name}</th>{/each}
                   </tr>
                 </thead><tbody>
-                  {#each [["Strength / Magic", "strMag"], ["Weapon / Element", "weaponAttr"]] as row (row[1])}<tr>
+                  {#each ([["Strength / Magic", "strMag"], ["Weapon / Element", "weaponAttr"]] as const) as row (row[1])}<tr>
                       <td>{row[0]}</td>{#each settingKeys as key (key)}<td
                           class={["numeric", key === "current" && "current-cell"]}
                         >
@@ -1521,7 +1528,7 @@
         </button>
       </div>
       {#if pending}
-        {@const name = saves.find((s) => s.id === pending?.id)?.name}
+        {const name = $derived(saves.find((s) => s.id === pending?.id)?.name)}
         <h3>{pending.action === "load" ? "Load" : "Delete"} “{name}”?</h3>
         <p>
           {pending.action === "load"
@@ -1634,7 +1641,7 @@
       </div>
       {#each tabs as item (item.key)}
         <button
-          class:active={activeTab === item.key}
+          class={{ active: activeTab === item.key }}
           onclick={() => {
             tab(item.key);
             moreDialog.close();

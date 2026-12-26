@@ -1,15 +1,17 @@
+import { catalogAsset } from '#lib/catalog-asset.ts';
+import { asset } from '$app/paths';
 import { error } from '@sveltejs/kit';
 import type {
 	DungeonEarningsCatalog,
 	DungeonEarningsIndex,
 	DungeonEarningsSnapshot
-} from '$lib/types';
+} from '#lib/types.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {
 	const [catalogResponse, indexResponse] = await Promise.all([
-		fetch('/data/dungeon-earnings/catalog.json'),
-		fetch('/data/dungeon-earnings/index.json')
+		fetch(asset('data/dungeon-earnings/catalog.json')),
+		fetch(asset('data/dungeon-earnings/index.json'))
 	]);
 
 	if (!catalogResponse.ok || !indexResponse.ok) {
@@ -26,7 +28,7 @@ export const load: PageLoad = async ({ fetch }) => {
 		error(500, 'The current dungeon earnings price snapshot is not configured.');
 	}
 
-	const snapshotResponse = await fetch(currentSnapshot.path);
+	const snapshotResponse = await fetch(catalogAsset(currentSnapshot.path));
 	if (!snapshotResponse.ok) {
 		error(503, 'The current dungeon earnings price snapshot could not be loaded.');
 	}

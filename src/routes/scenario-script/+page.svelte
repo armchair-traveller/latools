@@ -2,14 +2,14 @@
 	import { resolve } from '$app/paths';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import BookOpenText from '@lucide/svelte/icons/book-open-text';
-	import { remember } from '$lib/library.svelte';
-	import { Input } from '$lib/components/ui/input';
-	import * as Empty from '$lib/components/ui/empty';
-	import ScenarioDialogue from '$lib/components/scenario-dialogue.svelte';
-	import ScenarioReader from '$lib/components/scenario-reader.svelte';
-	import ScenarioCopy from '$lib/components/scenario-copy.svelte';
-	import { guideLink, scriptLink, titleFor, type ScenarioFilter } from '$lib/components/scenario-nav';
-	import { filterScriptStories, scenarioScriptText, scriptLevel, scriptPortrait } from '$lib/scenario-script.js';
+	import { remember } from '#lib/library.svelte.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Empty from '#lib/components/ui/empty/index.ts';
+	import ScenarioDialogue from '#lib/components/scenario-dialogue.svelte';
+	import ScenarioReader from '#lib/components/scenario-reader.svelte';
+	import ScenarioCopy from '#lib/components/scenario-copy.svelte';
+	import { guideLink, scriptLink, titleFor, type ScenarioFilter } from '#lib/components/scenario-nav.ts';
+	import { filterScriptStories, scenarioScriptText, scriptLevel, scriptPortrait } from '#lib/scenario-script.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

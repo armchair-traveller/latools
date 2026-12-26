@@ -149,14 +149,14 @@ export function inputRows(a: Profile, b: Profile) {
     if ((side === "physical") === p.build.stats.isPhysicalJob) return p.build.stats;
     return undefined;
   }
-  function push(name: string, key: string, shared = false) {
+  function push(name: string, key: E.BaseStatKey, shared = false) {
     const sides: (E.CombatSide | undefined)[] = split && !shared ? ["physical", "magical"] : [undefined];
     for (const side of sides) {
       add(
         side ? name + (side === "physical" ? " (P)" : " (M)") : name,
         key,
-        statsFor(a, side)?.[key],
-        statsFor(b, side)?.[key],
+        statsFor(a, side)?.[key] ?? Number.NaN,
+        statsFor(b, side)?.[key] ?? Number.NaN,
       );
     }
   }

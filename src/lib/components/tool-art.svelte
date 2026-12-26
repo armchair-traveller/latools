@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Tool } from '$lib/tool-navigation';
+	import type { Tool } from '#lib/tool-navigation.ts';
 	let { tool, size = '1em' }: { tool: Tool; size?: string } = $props();
 </script>
 

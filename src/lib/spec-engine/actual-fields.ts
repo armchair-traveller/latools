@@ -1,5 +1,5 @@
 import * as E from "./engine.js";
-import type { Workspace } from "./persistence";
+import type { Workspace } from "./persistence.ts";
 
 /** Translate the wiki's actual-damage fields back into shared raw stats/settings. */
 export function updateActualField<T extends Workspace>(
@@ -55,7 +55,7 @@ export function updateActualField<T extends Workspace>(
   const reference = (property: string, changed: number | boolean) => {
     stats.reference = { ...stats.reference, [property]: changed };
   };
-  const updateBonus = (property: string, current: number, multiplier = 1) => {
+  const updateBonus = (property: E.BaseStatKey, current: number, multiplier = 1) => {
     if (!Number.isFinite(multiplier) || multiplier === 0)
       throw new Error(
         "This stat cannot be converted while its total multiplier is zero.",
@@ -73,7 +73,7 @@ export function updateActualField<T extends Workspace>(
       );
     else stats[property] = next;
   };
-  const rawFields: Record<string, [string, string, string?]> = {
+  const rawFields: Record<string, [E.BaseStatKey, string, string?]> = {
     mainStat: ["strMagPlus", "strMag", "strMagPct"],
     efficiency: ["strMagEfficiency", "strMagEfficiency"],
     weaponMax: ["weaponAttrPlus", "weaponAttr", "weaponAttrPct"],
@@ -147,7 +147,7 @@ export function updateActualField<T extends Workspace>(
       break;
     case "extraDamage": {
       const family = actualBoss ? "bossExtraDmg" : "normalExtraDmg";
-      stats[family + "Plus"] +=
+      stats[`${family}Plus`] +=
         (numeric - input.extraDamage) / (1 + computed[family + "Pct"] / 100);
       break;
     }

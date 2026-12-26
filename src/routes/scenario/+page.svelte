@@ -2,19 +2,19 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { remember } from '$lib/library.svelte';
-	import ScenarioReader from '$lib/components/scenario-reader.svelte';
-	import * as Empty from '$lib/components/ui/empty';
-	import ScenarioStep from '$lib/components/scenario-step.svelte';
-	import { guideLink, titleFor, type ScenarioFilter, type ReaderLanguage } from '$lib/components/scenario-nav';
+	import { remember } from '#lib/library.svelte.ts';
+	import ScenarioReader from '#lib/components/scenario-reader.svelte';
+	import * as Empty from '#lib/components/ui/empty/index.ts';
+	import ScenarioStep from '#lib/components/scenario-step.svelte';
+	import { guideLink, titleFor, type ScenarioFilter, type ReaderLanguage } from '#lib/components/scenario-nav.ts';
 	import {
 		createScenarioSearch,
 		filterScenarios,
 		scenarioLevel,
 		scenarioSelection,
 		scenarioText
-	} from '$lib/scenario-guide.js';
-	import type { ScenarioQuest } from '$lib/types';
+	} from '#lib/scenario-guide.js';
+	import type { ScenarioQuest } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

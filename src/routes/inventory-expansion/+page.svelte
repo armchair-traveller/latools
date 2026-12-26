@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ToolTitle from '$lib/components/tool-title.svelte';
-	import { remember } from '$lib/library.svelte';
+	import ToolTitle from '#lib/components/tool-title.svelte';
+	import { remember } from '#lib/library.svelte.ts';
 	import { onMount } from 'svelte';
 
 	import CheckCheckIcon from '@lucide/svelte/icons/check-check';
@@ -9,17 +9,17 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import Undo2Icon from '@lucide/svelte/icons/undo-2';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
-	import { Input } from '$lib/components/ui/input';
-	import { Switch } from '$lib/components/ui/switch';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as Card from '$lib/components/ui/card';
-	import * as Empty from '$lib/components/ui/empty';
-	import * as Field from '$lib/components/ui/field';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import snapshot from '$lib/data/inventory-expansion.json';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
+	import * as Alert from '#lib/components/ui/alert/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Empty from '#lib/components/ui/empty/index.ts';
+	import * as Field from '#lib/components/ui/field/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import snapshot from '#lib/data/inventory-expansion.json';
 	import {
 		bagLabels,
 		filterInventoryEntries,
@@ -31,7 +31,7 @@
 		type BagType,
 		type InventoryEntry,
 		type InventorySource
-	} from '$lib/inventory-expansion.js';
+	} from '#lib/inventory-expansion.js';
 
 	const entries = snapshot.entries as InventoryEntry[];
 	const bagOrder: BagType[] = ['all', 'equipment', 'consumables', 'etc', 'event', 'storage'];

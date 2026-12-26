@@ -1,0 +1,33 @@
+--- a/dist/bits/utilities/focus-scope/focus-scope.svelte.d.ts
++++ b/dist/bits/utilities/focus-scope/focus-scope.svelte.d.ts
+@@ -1,5 +1,26 @@
+ import type { FocusScopeImplProps } from "./types.js";
+-import { FocusScope } from "./focus-scope.svelte.js";
+-declare const FocusScope: import("svelte").Component<FocusScopeImplProps, {}, "">;
+-type FocusScope = ReturnType<typeof FocusScope>;
+-export default FocusScope;
++import type { ReadableBox } from "svelte-toolbelt";
++
++type FocusScopeOptions = {
++    enabled: ReadableBox<boolean>;
++    trap: ReadableBox<boolean>;
++    loop: boolean;
++    ref: FocusScopeImplProps["ref"];
++    onOpenAutoFocus: ReadableBox<NonNullable<FocusScopeImplProps["onOpenAutoFocus"]>>;
++    onCloseAutoFocus: ReadableBox<NonNullable<FocusScopeImplProps["onCloseAutoFocus"]>>;
++};
++
++export declare class FocusScope {
++    constructor(opts: FocusScopeOptions);
++    readonly paused: boolean;
++    readonly trapping: boolean;
++    readonly container: HTMLElement | null;
++    pause(): void;
++    resume(): void;
++    mount(container: HTMLElement): void;
++    unmount(): void;
++    static use(opts: FocusScopeOptions): { readonly props: { tabindex: number } };
++}
++
++declare const FocusScopeComponent: import("svelte").Component<FocusScopeImplProps, {}, "">;
++export default FocusScopeComponent;

@@ -14,8 +14,8 @@
 		progression: Backpack
 	};
 	import { page } from '$app/state';
-	import { categories, tools, toolByKey, getActiveTool } from '$lib/tool-navigation';
-	import { library } from '$lib/library.svelte';
+	import { categories, tools, toolByKey, getActiveTool } from '#lib/tool-navigation.ts';
+	import { library } from '#lib/library.svelte.ts';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import Clock from '@lucide/svelte/icons/clock-3';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -61,16 +61,15 @@
 			</a>{/if}
 		<h2>Browse</h2>
 		{#each categories as category (category.id)}
-			{@const Icon = icons[category.id]}
-			{@const count = tools.filter((t) => t.category === category.id).length}
+			{const Icon = $derived(icons[category.id])}
+			{const count = $derived(tools.filter((t) => t.category === category.id).length)}
 			{#if count}
 				<a
-					class="item"
+					class={['item', { current: active?.category === category.id &&
+						!library.favorites.includes(active.key) }]}
 					href={resolve(`/?view=${category.id}`)}
 					onclick={onclose}
 					aria-current={!active && filter === category.id ? 'page' : undefined}
-					class:current={active?.category === category.id &&
-						!library.favorites.includes(active.key)}
 				>
 					<Icon size={18} />{category.label}<small>{count}</small>
 				</a>
@@ -89,7 +88,7 @@
 				<Star size={17} fill="currentColor" />Star tools to pin them.
 			</p>{/if}
 		{#each library.favorites as key (key)}
-			{@const tool = toolByKey(key)}
+			{const tool = $derived(toolByKey(key))}
 			{#if tool}<a
 					href={resolve(tool.href)}
 					class="item pinned"

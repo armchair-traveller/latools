@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Button } from '$lib/components/ui/button';
-	import { library } from '$lib/library.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { library } from '#lib/library.svelte.ts';
 	import Search from '@lucide/svelte/icons/search';
 	let missing = $derived(page.status === 404);
 </script>

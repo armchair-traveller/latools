@@ -9,21 +9,37 @@ const FEATURE_HEIGHT = 20;
 const MIN_MATCH = 0.82;
 const MIN_MARGIN = 0.055;
 
+/** @typedef {{ x: number, y: number, width: number, height: number }} Box */
+/** @typedef {{ slots: (Box | null)[], origin: { x: number, y: number }, size: number, complete: boolean, error: number }} Ring */
+
+/**
+ * @param {number} width
+ * @param {number} height
+ */
 function makeCanvas(width, height) {
 	const canvas = document.createElement('canvas');
 	canvas.width = width;
 	canvas.height = height;
-	return { canvas, context: canvas.getContext('2d', { willReadFrequently: true }) };
+	const context = canvas.getContext('2d', { willReadFrequently: true });
+	if (!context) throw new Error('Could not initialize the runestone scanner.');
+	return { canvas, context };
 }
 
+/** @param {CanvasImageSource} source */
 function sourceSize(source) {
+	if ('videoWidth' in source) return { width: source.videoWidth, height: source.videoHeight };
+	if ('naturalWidth' in source) return { width: source.naturalWidth, height: source.naturalHeight };
+	if ('displayWidth' in source) return { width: source.displayWidth, height: source.displayHeight };
 	return {
-		width: source.videoWidth || source.naturalWidth || source.width,
-		height: source.videoHeight || source.naturalHeight || source.height
+		width: typeof source.width === 'number' ? source.width : source.width.baseVal.value,
+		height: typeof source.height === 'number' ? source.height : source.height.baseVal.value
 	};
 }
 
-/** Find amber stone faces without relying on panel placement or screen size. */
+/**
+ * Find amber stone faces without relying on panel placement or screen size.
+ * @param {ImageData} pixels
+ */
 function amberComponents({ data, width, height }) {
 	const mask = new Uint8Array(width * height);
 	const queue = new Int32Array(mask.length);
@@ -61,12 +77,19 @@ function amberComponents({ data, width, height }) {
 	return components;
 }
 
+/**
+ * @param {Box} box
+ */
 function center(box) {
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Keep partially obscured rings as panel evidence, without recognizing them. */
+/**
+ * Keep partially obscured rings as panel evidence, without recognizing them.
+ * @param {Box[]} components
+ */
 function findRings(components) {
+	/** @type {Ring[]} */
 	const rings = [];
 	for (const anchor of components) for (const anchorSlot of [0, 1, 2]) {
 		const point = center(anchor);
@@ -77,6 +100,7 @@ function findRings(components) {
 				x: point.x - SLOT_OFFSETS[anchorSlot][0] * size,
 				y: point.y - SLOT_OFFSETS[anchorSlot][1] * size
 			};
+			/** @type {(Box | null)[]} */
 			const slots = [];
 			let error = 0, found = 0;
 			for (let slot = 0; slot < 7; slot += 1) {
@@ -123,7 +147,11 @@ function findRings(components) {
 	return rings.sort((a, b) => a.error - b.error);
 }
 
-/** A tooltip may hide every upper anchor while leaving the lower half of New visible. */
+/**
+ * A tooltip may hide every upper anchor while leaving the lower half of New visible.
+ * @param {Ring} right
+ * @param {Box[]} components
+ */
 function hasObscuredLeftPanel(right, components) {
 	for (const gap of [9, 9.5, 10]) {
 		const used = new Set();
@@ -148,7 +176,11 @@ function hasObscuredLeftPanel(right, components) {
 	return false;
 }
 
-/** The game's comparison view places New immediately left of Current. */
+/**
+ * The game's comparison view places New immediately left of Current.
+ * @param {Ring[]} rings
+ * @param {Box[]} components
+ */
 function selectTargetRings(rings, components) {
 	const pairs = [];
 	for (const left of rings) for (const right of rings) {
@@ -172,6 +204,11 @@ function selectTargetRings(rings, components) {
 	return complete.slice(0, 4);
 }
 
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {CanvasImageSource} source
+ * @param {Box} box
+ */
 function descriptor(context, source, box) {
 	context.clearRect(0, 0, 32, 32);
 	context.drawImage(source, box.x, box.y, box.width, box.height, 0, 0, 32, 32);
@@ -198,6 +235,12 @@ function descriptor(context, source, box) {
 	return values;
 }
 
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {CanvasImageSource} source
+ * @param {Box} box
+ * @param {Float32Array[]} templates
+ */
 function recognize(context, source, box, templates) {
 	const scores = new Float32Array(templates.length).fill(-1);
 	const offset = Math.max(0.65, box.width / 43);
@@ -223,19 +266,26 @@ function recognize(context, source, box, templates) {
 	return best.score >= MIN_MATCH && best.score - second.score >= MIN_MARGIN ? best : null;
 }
 
-/** Load the game's rune artwork once; every detection is processed locally. */
-export async function createRunestoneDetector({ assetBase = '/runestone/runes' } = {}) {
+/**
+ * Load the game's rune artwork once. Every detection is processed locally.
+ * @param {(id: number) => string} runeUrl
+ * @returns {Promise<import('./runestone-detection.js').RunestoneDetector>}
+ */
+export async function createRunestoneDetector(runeUrl) {
 	const capture = makeCanvas(1, 1);
 	const frame = makeCanvas(1, 1);
 	const sampler = makeCanvas(32, 32);
 	const images = await Promise.all(Array.from({ length: 30 }, async (_, index) => {
 		const image = new Image();
-		image.src = `${assetBase}/${index + 1}.png`;
+		image.src = runeUrl(index + 1);
 		await image.decode();
 		return image;
 	}));
-	const templates = images.map((image) => descriptor(sampler.context, image,
-		{ x: 2, y: 2, width: 34, height: 34 }));
+	const templates = images.map((image) => {
+		const glyph = descriptor(sampler.context, image, { x: 2, y: 2, width: 34, height: 34 });
+		if (!glyph) throw new Error('Could not read a runestone template.');
+		return glyph;
+	});
 
 	return {
 		detect(source) {
@@ -257,12 +307,12 @@ export async function createRunestoneDetector({ assetBase = '/runestone/runes' }
 			const components = amberComponents(pixels);
 			const rings = selectTargetRings(findRings(components), components);
 			for (const ring of rings) {
-				if (!ring.complete) continue;
+				if (!ring.slots.every((box) => box !== null)) continue;
 				const slots = ring.slots.map((box) => ({
 					x: box.x / scale, y: box.y / scale, width: box.width / scale, height: box.height / scale
 				}));
 				const matches = slots.map((box) => recognize(sampler.context, capture.canvas, box, templates));
-				if (matches.some((match) => !match)) continue;
+				if (!matches.every((match) => match !== null)) continue;
 				const ids = matches.map((match) => match.id);
 				if (new Set(ids).size !== 8) continue;
 				const left = Math.min(...slots.map((box) => box.x));

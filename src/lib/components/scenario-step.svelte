@@ -1,18 +1,18 @@
 <script lang="ts">
+	import { catalogAsset } from '#lib/catalog-asset.ts';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Signpost from '@lucide/svelte/icons/signpost';
 	import Castle from '@lucide/svelte/icons/castle';
 	import Info from '@lucide/svelte/icons/info';
-	import { asset, base } from '$app/paths';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { getAbortSignal } from 'svelte';
 	import { introduction, introductions } from './scenario-excerpts';
-	import * as Avatar from '$lib/components/ui/avatar';
+	import * as Avatar from '#lib/components/ui/avatar/index.ts';
 	import ScenarioCopy from './scenario-copy.svelte';
 	import ScenarioItems from './scenario-items.svelte';
-	import { scenarioText } from '$lib/scenario-guide.js';
-	import type { ScenarioStep, ScenarioTravel } from '$lib/types';
+	import { scenarioText } from '#lib/scenario-guide.js';
+	import type { ScenarioStep, ScenarioTravel } from '#lib/types.ts';
 	import type { ReaderLanguage } from './scenario-nav';
 
 	let {
@@ -71,7 +71,7 @@
 	async function loadIntroduction(locale: 'en' | 'ko', signal: AbortSignal) {
 		const directory = locale === 'ko' ? 'ko/stories' : 'stories';
 		try {
-			const response = await fetch(asset(`/data/scenario-script/${directory}/${storyId}.json`), { signal });
+			const response = await fetch(catalogAsset(`data/scenario-script/${directory}/${storyId}.json`), { signal });
 			if (response.ok) {
 				const speaker = locale === 'ko' ? originalStep.startNpc : step.startNpc;
 				return introduction(await response.json(), step.id, speaker);
@@ -92,10 +92,10 @@
 </script>
 
 {#snippet actor(npc: string, place: string, original: string, label: string)}
-	{@const portrait = speakers[npc] ?? speakers[original]}
+	{const portrait = $derived(speakers[npc] ?? speakers[original])}
 	<div class="actor">
 		<Avatar.Root class="portrait">
-			{#if portrait}<Avatar.Image src={base + '/npc/' + portrait + '.png'} alt="" />{/if}
+			{#if portrait}<Avatar.Image src={catalogAsset(`npc/${portrait}.png`)} alt="" />{/if}
 			<Avatar.Fallback class="bg-transparent text-white">{npc ? npc.slice(0, 2).toUpperCase() : '✦'}</Avatar.Fallback>
 		</Avatar.Root>
 		<div>

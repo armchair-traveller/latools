@@ -1,3 +1,5 @@
+import { catalogAsset } from '#lib/catalog-asset.ts';
+import { asset } from '$app/paths';
 import { error } from '@sveltejs/kit';
 import {
 	evaluateFlashSaleCycle,
@@ -5,14 +7,14 @@ import {
 	getFlashSaleCycleStatus,
 	getFlashSaleTimeline,
 	rankFlashSaleCycle
-} from '$lib/flash-sale.js';
+} from '#lib/flash-sale.js';
 import type {
 	EvaluatedFlashSaleOffer,
 	FlashSaleAnalysis,
 	FlashSaleCatalog,
 	FlashSaleIndex,
 	FlashSaleSource
-} from '$lib/types';
+} from '#lib/types.ts';
 import type { PageLoad } from './$types';
 
 type OfferValuation = 'exact' | 'partial' | 'unique' | 'pending' | 'unverified';
@@ -158,8 +160,8 @@ function cycleStatus(status: ReturnType<typeof getFlashSaleCycleStatus>) {
 
 export const load: PageLoad = async ({ fetch }) => {
 	const [indexResponse, catalogResponse] = await Promise.all([
-		fetch('/data/flash-sale/index.json'),
-		fetch('/data/flash-sale/catalog.json')
+		fetch(asset('data/flash-sale/index.json')),
+		fetch(asset('data/flash-sale/catalog.json'))
 	]);
 
 	if (!indexResponse.ok || !catalogResponse.ok) {
@@ -171,7 +173,7 @@ export const load: PageLoad = async ({ fetch }) => {
 	const currentSummary = index.sales.find((sale) => sale.id === index.currentSaleId);
 	if (!currentSummary) error(500, 'The current flash sale pointer is invalid.');
 
-	const saleResponse = await fetch(`/data/flash-sale/sales/${encodeURIComponent(index.currentSaleId)}.json`);
+	const saleResponse = await fetch(catalogAsset(`data/flash-sale/sales/${encodeURIComponent(index.currentSaleId)}.json`));
 	if (!saleResponse.ok) error(502, 'The current flash sale snapshot could not be loaded.');
 
 	const sale = (await saleResponse.json()) as FlashSaleAnalysis;

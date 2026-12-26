@@ -23,8 +23,9 @@
 
 			window.runRunestoneDetectionChecks = async ({ screenUrl, flameUrl, dualScreenUrl } = {}) => {
 				const { createRunestoneDetector } = await import(`../src/lib/runestone-detection.js?check=${Date.now()}`);
-				const detector = await createRunestoneDetector({ assetBase: '../static/runestone/runes' });
-				const images = await Promise.all(Array.from({ length: 30 }, (_, index) => loadImage(`../static/runestone/runes/${index + 1}.png`)));
+				const runeUrl = (id) => `../static/runestone/runes/${id}.png`;
+				const detector = await createRunestoneDetector(runeUrl);
+				const images = await Promise.all(Array.from({ length: 30 }, (_, index) => loadImage(runeUrl(index + 1))));
 				const results = [];
 				const check = (name, source, expected) => {
 					const start = performance.now();

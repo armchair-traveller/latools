@@ -1,36 +1,37 @@
 <script lang="ts">
+	import { catalogAsset } from '#lib/catalog-asset.ts';
 	import HammerIcon from '@lucide/svelte/icons/hammer';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import { afterNavigate } from '$app/navigation';
-	import { remember } from '$lib/library.svelte';
+	import { remember } from '#lib/library.svelte.ts';
 	import { createPlan, equipmentPreset, planSession } from './plan';
-	import ToolTitle from '$lib/components/tool-title.svelte';
+	import ToolTitle from '#lib/components/tool-title.svelte';
 	import { page } from '$app/state';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import XIcon from '@lucide/svelte/icons/x';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as Card from '$lib/components/ui/card';
-	import * as Empty from '$lib/components/ui/empty';
-	import * as Field from '$lib/components/ui/field';
-	import * as Select from '$lib/components/ui/select';
-	import * as Table from '$lib/components/ui/table';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { formatCompactEly } from '$lib/ely.js';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+	import * as Alert from '#lib/components/ui/alert/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Empty from '#lib/components/ui/empty/index.ts';
+	import * as Field from '#lib/components/ui/field/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import { formatCompactEly } from '#lib/ely.js';
 	import {
 		enhancementEquipment as equipment,
 		enhancementDungeons as dungeons,
 		enhancementSource as source,
 		calculateEnhancement
-	} from '$lib/enhancement-calculator.js';
+	} from '#lib/enhancement-calculator.js';
 
 	const categories = [...new Set(equipment.map((item) => item.category))];
 	const equipmentById = Object.fromEntries(equipment.map((item) => [item.id, item]));
@@ -159,7 +160,7 @@
 					>
 						<span class="picker-value">
 							{#if selectedEquipment.icon}<img
-									src={asset(selectedEquipment.icon)}
+									src={catalogAsset(selectedEquipment.icon)}
 									alt=""
 									width="24"
 									height="24"
@@ -184,7 +185,7 @@
 											title={`${item.originalName} · ${item.originalSubName}`}
 										>
 											{#if item.icon}<img
-													src={asset(item.icon)}
+													src={catalogAsset(item.icon)}
 													alt=""
 													width="24"
 													height="24"
@@ -226,7 +227,7 @@
 		{#if firstItem}
 			<a class="summary-item" href="#equipment-plan-title">
 				{#if firstItem.icon}<span class="item-icon">
-						<img src={asset(firstItem.icon)} width="32" height="32" alt="" />
+						<img src={catalogAsset(firstItem.icon)} width="32" height="32" alt="" />
 					</span>{/if}
 				<span class="summary-name"><b>{firstItem.name}</b><span>{firstItem.subName}</span></span>
 				{#if plan.selections.length > 1}<span class="more">
@@ -308,13 +309,13 @@
 				</Button>
 			</div>
 			{#each plan.selections as selection, row (selection.selectionId)}
-				{@const item = equipmentById[selection.equipmentId]}
-				{@const calculated = result.items[row]}
+				{const item = $derived(equipmentById[selection.equipmentId])}
+				{const calculated = $derived(result.items[row])}
 				<Card.Root class="gap-4" data-testid="enhancement-equipment">
 					<Card.Header>
 						<div class="item-heading">
 							{#if item.icon}<div class="item-icon">
-									<img src={asset(item.icon)} alt="" width="36" height="36" />
+									<img src={catalogAsset(item.icon)} alt="" width="36" height="36" />
 								</div>{/if}
 							<div class="item-heading-copy">
 								<Card.Title><h3 title={item.originalName}>{item.name}</h3></Card.Title>
@@ -380,7 +381,7 @@
 									<div>
 										<dt title={material.originalMaterialName}>
 											{#if material.icon}<img
-													src={asset(material.icon)}
+													src={catalogAsset(material.icon)}
 													alt=""
 													width="22"
 													height="22"
@@ -430,9 +431,9 @@
 				</div>
 			</div>
 			{#each result.dungeons as dungeon (dungeon.baseDungeonId)}
-				{@const hasDifficultyOptions = dungeons.some(
+				{const hasDifficultyOptions = $derived(dungeons.some(
 					(option) => option.baseDungeonId === dungeon.baseDungeonId && option.difficulty === 5
-				)}
+				))}
 				<Card.Root class="min-w-0 gap-4 overflow-hidden" data-testid="enhancement-dungeon">
 					<Card.Header>
 						<div class="dungeon-heading">
@@ -585,7 +586,7 @@
 							<div>
 								<dt title={material.originalMaterialName}>
 									{#if material.icon}<img
-											src={asset(material.icon)}
+											src={catalogAsset(material.icon)}
 											alt=""
 											width="24"
 											height="24"

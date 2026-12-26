@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Star from '@lucide/svelte/icons/star';
-	import { library, favorite } from '$lib/library.svelte';
-	import type { Tool } from '$lib/tool-navigation';
+	import { library, favorite } from '#lib/library.svelte.ts';
+	import type { Tool } from '#lib/tool-navigation.ts';
 	let { tool, size = 18 }: { tool: Tool; size?: number } = $props();
 	let active = $derived(library.favorites.includes(tool.key));
 </script>

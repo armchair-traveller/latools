@@ -382,11 +382,10 @@ export async function exportReport(
   format: "png" | "pdf",
 ): Promise<void> {
   const { toPng } = await import("html-to-image");
-  await document.fonts.ready;
   const image = await toPng(element, {
     pixelRatio: 2,
     backgroundColor: "#ffffff",
-    skipAutoScale: false,
+    waitForFonts: true,
   });
   const name = `specification-report-${new Date().toISOString().slice(0, 10)}`;
   if (format === "png") {

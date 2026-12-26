@@ -1,3 +1,4 @@
+import type { ReadonlyURL } from '$app/state';
 import {
 	defaultEnhancementSelections,
 	enhancementDungeons,
@@ -15,7 +16,7 @@ export type EnhancementPlan = {
 	pointRewardsByDungeon: Record<string, boolean>;
 };
 
-export function equipmentPreset(url: URL) {
+export function equipmentPreset(url: ReadonlyURL) {
 	const id = url.searchParams.get('equipment');
 	return id && equipment.has(id) ? id : null;
 }

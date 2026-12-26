@@ -5,8 +5,8 @@
 	import Info from '@lucide/svelte/icons/info';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Coins from '@lucide/svelte/icons/coins';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import type { DungeonEarningsEstimate, DungeonEarningsRewardRow } from '$lib/types';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import type { DungeonEarningsEstimate, DungeonEarningsRewardRow } from '#lib/types.ts';
 	import { amount, quantity, routeLabel, sourceLabel } from './display';
 
 	let {
@@ -101,7 +101,7 @@
 	{/if}
 {/snippet}
 
-<section class="audit" class:expanded aria-label="Earnings breakdown">
+<section class={['audit', { expanded }]} aria-label="Earnings breakdown">
 	<Tabs.Root bind:value={tab} loop>
 		<div class="bar">
 			<Tabs.List aria-label="Earnings details">
@@ -188,7 +188,7 @@
 				>
 				<tbody>
 					{#each calculation.rewardRows as row (row.itemId)}
-						{@const values = rewardAmounts(row)}
+						{const values = $derived(rewardAmounts(row))}
 						<tr>
 							<th scope="row">
 								{#if row.icon}<img src={row.icon} alt="" />{/if}
@@ -196,7 +196,7 @@
 								{@render rewardInfo(row)}
 							</th>
 							<td
-								><span class="route" class:market={row.route === 'market'}>{routeLabel(row.route)}</span
+								><span class={['route', { market: row.route === 'market' }]}>{routeLabel(row.route)}</span
 								></td
 							>
 							<td>{quantity(row.effectiveExpectedPerClear)}</td>
@@ -209,7 +209,7 @@
 								{:else}—{/if}
 							</td>
 							<td>{@render money(values.direct)}</td>
-							<td class:highlight={row.route === 'market'}>{@render money(values.service)}</td>
+							<td class={{ highlight: row.route === 'market' }}>{@render money(values.service)}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -217,7 +217,7 @@
 
 			<div class="narrow-rewards">
 				{#each calculation.rewardRows as row (row.itemId)}
-					{@const values = rewardAmounts(row)}
+					{const values = $derived(rewardAmounts(row))}
 					<details
 						open={row.route === 'market' &&
 							calculation.rewardRows.filter((r) => r.route === 'market').length === 1}

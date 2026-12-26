@@ -10,16 +10,16 @@
 		toolByKey,
 		toolSuffix,
 		type Tool
-	} from '$lib/tool-navigation';
-	import { library, savePreferences } from '$lib/library.svelte';
-	import ToolArt from '$lib/components/tool-art.svelte';
-	import Favorite from '$lib/components/favorite.svelte';
+	} from '#lib/tool-navigation.ts';
+	import { library, savePreferences } from '#lib/library.svelte.ts';
+	import ToolArt from '#lib/components/tool-art.svelte';
+	import Favorite from '#lib/components/favorite.svelte';
 	import Search from '@lucide/svelte/icons/search';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import List from '@lucide/svelte/icons/list';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-	import { Button } from '$lib/components/ui/button';
+	import { Button } from '#lib/components/ui/button/index.ts';
 
 	let view = $derived(page.url.searchParams.get('view') ?? '');
 	let category = $derived(getCategory(view));
@@ -73,7 +73,7 @@
 	<meta name="twitter:image" content={page.url.origin + '/art/starfall.webp'} />
 </svelte:head>
 
-<div class="library" class:category={!!category}>
+<div class={['library', { category: !!category }]}>
 	<header
 		class="banner"
 		style:--picture={category
@@ -106,11 +106,9 @@
 				</div>
 				<div class="recent">
 					{#each recent.slice(0, 3) as { tool, s } (tool.key)}
-						{@const guide = tool.category === 'quests'}
+						{const guide = $derived(tool.category === 'quests')}
 						<a
-							class="pick"
-							class:guide
-							class:dungeon={tool.key === 'dungeon'}
+							class={['pick', { guide, dungeon: tool.key === 'dungeon' }]}
 							href={resolve(tool.href) + toolSuffix(tool, s?.href)}
 						>
 							<b>{tool.label}</b>
@@ -173,9 +171,9 @@
 			{#if view === 'favorites' && visible.length > 1}<p class="how">
 					Use the arrows to reorder your sidebar.
 				</p>{/if}
-			<div class="tools" class:tiles={library.grid} class:sorted={view === 'favorites'}>
+			<div class={['tools', { tiles: library.grid, sorted: view === 'favorites' }]}>
 				{#each visible as tool, i (tool.key)}
-					{@const s = recent.find((a) => a.tool === tool)?.s}
+					{const s = $derived(recent.find((a) => a.tool === tool)?.s)}
 					<div class="entry">
 						<a
 							href={resolve(tool.href) + toolSuffix(tool, view === 'recent' ? s?.href : undefined)}

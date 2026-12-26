@@ -1,4 +1,4 @@
-import type { ScenarioType } from '$lib/types';
+import type { ScenarioType } from '#lib/types.ts';
 
 export type ReaderLanguage = 'en' | 'ko' | 'both';
 export type ReaderStep = { id: number; name: string };

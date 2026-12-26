@@ -74,13 +74,13 @@
 	const link = $derived(script ? scriptLink : guideLink);
 	const counterpart = $derived(script ? guideLink : scriptLink);
 	const art = $derived(
-		current.chapter === 1 ? '/art/Door_of_Dreams.jpg' : current.chapter === 2 ? '/art/moon17.jpg' : '/art/moon18.jpg'
+		current.chapter === 1 ? 'art/Door_of_Dreams.jpg' : current.chapter === 2 ? 'art/moon17.jpg' : 'art/moon18.jpg'
 	);
 	let expandedId = $state<number>();
 	let reader: HTMLElement;
 
 	async function select(id: number, stepId?: number, text: ReaderLanguage = language) {
-		await goto(resolve(link(text, id, stepId)), { noScroll: true, keepFocus: true });
+		await goto(resolve(link(text, id, stepId)), { reset: false });
 		await tick();
 		if (reader?.getBoundingClientRect().top < 0) {
 			reader.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -321,7 +321,7 @@
 				: 'No steps available'}
 	</p>
 	<footer>
-		<div class="scenario-actions" class:single={steps.length <= 1}>
+		<div class={['scenario-actions', { single: steps.length <= 1 }]}>
 			{#if steps.length > 1}
 				<button disabled={!previous || busy} onclick={() => select(previous.id)}>
 					<ChevronLeft size={15} />Previous scenario

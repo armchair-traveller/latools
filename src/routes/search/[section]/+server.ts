@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { error, json } from '@sveltejs/kit';
-import type { ScenarioGuide, GlobalScenarioGuide, ScenarioStep, DungeonEarningsCatalog } from '$lib/types';
-import type { Story, ArchiveIndex, DialogueLine } from '$lib/scenario-script-types';
-import type { DocumentRow, ScriptRow } from '$lib/library-search';
+import { error } from '@sveltejs/kit';
+import type { ScenarioGuide, GlobalScenarioGuide, ScenarioStep, DungeonEarningsCatalog } from '#lib/types.ts';
+import type { Story, ArchiveIndex, DialogueLine } from '#lib/scenario-script-types.ts';
+import type { DocumentRow, ScriptRow } from '#lib/library-search.ts';
 import type { RequestHandler } from './$types';
 
 // Emit static indexes during the build. A player's query never goes to this route.
@@ -106,8 +106,8 @@ function dialogue(korean: boolean) {
 	return rows;
 }
 export const GET: RequestHandler = ({ params }) => {
-	if (params.section === 'catalog') return json(catalog());
+	if (params.section === 'catalog') return Response.json(catalog());
 	if (params.section === 'en' || params.section === 'ko')
-		return json(dialogue(params.section === 'ko'));
+		return Response.json(dialogue(params.section === 'ko'));
 	error(404, 'Unknown search index.');
 };

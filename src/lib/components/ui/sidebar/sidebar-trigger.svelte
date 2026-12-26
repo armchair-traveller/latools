@@ -1,8 +1,8 @@
 <script lang="ts">
 	import PanelLeftIcon from '@lucide/svelte/icons/panel-left';
-	import { Button } from "$lib/components/ui/button/index.js";
-	import { cn } from "$lib/utils.js";
-	import { useSidebar } from "./context.svelte.js";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import { cn } from "#lib/utils.ts";
+	import { useSidebar } from "./context.svelte.ts";
 	import type { ComponentProps } from "svelte";
 
 	let {
@@ -23,7 +23,7 @@
 	data-slot="sidebar-trigger"
 	variant="ghost"
 	size="icon-sm"
-	class={cn("cn-sidebar-trigger", className)}
+	class={cn(className)}
 	type="button"
 	aria-expanded={sidebar.isMobile ? sidebar.openMobile : sidebar.open}
 	onclick={(e) => {
@@ -32,6 +32,6 @@
 	}}
 	{...restProps}
 >
-	<PanelLeftIcon  />
+	<PanelLeftIcon class="cn-rtl-flip" />
 	<span class="sr-only">Toggle Sidebar</span>
 </Button>
