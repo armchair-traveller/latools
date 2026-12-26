@@ -18,14 +18,12 @@ For each row below, **each** means the full quantity of **both** listed material
 
 | Route | ITEM_UPGRADE keys | Main material IDs | Each | Stone ID × quantity | Ely | Locks |
 | --- | --- | --- | ---: | --- | ---: | ---: |
-| Pleroma 0→6 | 80105001–80105006 | 190148890, 190148891 | 60 | — | 0 | 10 |
-| Pleroma 6→7 | 80105007 | 190148890, 190148891 | 100 | 190148894 × 50 | 200m | 10 |
 | Emeraldia 0→6 | 120115501–120115506 | 190149189, 190149190 | 3,839 | — | 600m | 5 |
 | Emeraldia 6→7 | 120115507 | 190149189, 190149190 | 999 | 190149194 × 500 | 2b | 10 |
 | Wings of Icarus, Grendel 6→7 | 10215807 | 190149403, 190149404 | 1,300 | 190149408 × 500 | 2b | 50 |
 | Rikimo Pelke, Belial 6→7 | 40116007 | 190149591, 190149592 | 1,300 | 190149598 × 500 | 2b | 50 |
 
-The Pleroma final step matches 72 of 73 variants. `81205007` (Lucent Annihilation of Praise) costs **10** of each material with the same stone count and fee. The estimate uses the common recipe. Grendel and Belial have seal records. The cheaper Icarus and Mirror variants lack matching records for their final items.
+Grendel and Belial have seal records. The cheaper Icarus and Mirror variants lack matching records for their final items.
 
 ## Amaranth Nova
 
@@ -48,4 +46,4 @@ Each of the two exchange rows takes **2,000 of a single material** and 100m Ely.
 | Rikimo Pelke | 402410601, 402410602 | 190149646 |
 | Amaranth Nova | 403210701, 403210702 | 190149775 |
 
-At the provisional Nova quote of **10b gross**, the 1% auction fee and 100m conversion fee leave **9.8b per lot**, or **4.9m per material**. Store the gross price once. Pleroma and Emeraldia have no equivalent exchange in this build.
+At the provisional Nova quote of **10b gross**, the 1% auction fee and 100m conversion fee leave **9.8b per lot**, or **4.9m per material**. Store the gross price once. Emeraldia has no equivalent exchange in this build.

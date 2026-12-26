@@ -12,7 +12,6 @@
 	"d5MaterialBonusRate": 0.05,
 	"sources": [
 		{ "id": "global-2026-12-24", "kind": "dungeon-guide", "title": "LaTale Global · Shining update", "url": "https://latale.papayaplay.com/latale.do?postid=6605&tp=news.view", "accessedAt": "2026-12-26", "note": "Global build 2026-12-24_751619c7a829_3. ITEM_3, ITEM_UPGRADE, ITEM_SEAL, NPC_EVENT_DETAIL, INDUN and reward tables. Drop averages are estimates." },
-		{ "id": "latale-info-pleroma", "kind": "dungeon-guide", "title": "LaTale Info — Pleroma", "url": "https://latale.info/70", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage." },
 		{ "id": "latale-info-emeraldia", "kind": "dungeon-guide", "title": "LaTale Info — Emeraldia", "url": "https://latale.info/73", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage." },
 		{ "id": "latale-info-wings-of-icarus", "kind": "dungeon-guide", "title": "LaTale Info — Wings of Icarus", "url": "https://latale.info/71", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage." },
 		{ "id": "latale-info-rikimo-pelke", "kind": "dungeon-guide", "title": "LaTale Info — Rikimo Pelke", "url": "https://latale.info/93", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage. The stable internal ID remains likimo-pelke." },
@@ -24,16 +23,12 @@
 			"title": "Maintainer-confirmed capped reward model",
 			"url": null,
 			"accessedAt": "2026-08-07",
-			"note": "Yields assume capped item-drop rate. The calculator does not model item-drop rate; players are assumed to reach cap with or without selected buffs. D4 is 115 average raw plus three decomposed bases (118 of each material). Pleroma/Emeraldia D5 adds six bases (121 each). Icarus/Rikimo D5 also includes one decomposed bonus base plus a random 7–15-material bag, yielding 127.5 expected of each type. Each of these four at D5 also gives three tradable advanced coupons and 21 dungeon stones."
+			"note": "Yields assume capped item-drop rate. The calculator does not model item-drop rate; players are assumed to reach cap with or without selected buffs. D4 is 115 average raw plus three decomposed bases (118 of each material). Emeraldia D5 adds six bases (121 each). Icarus/Rikimo D5 also includes one decomposed bonus base plus a random 7–15-material bag, yielding 127.5 expected of each type. Each D5 run also gives three tradable advanced coupons and 21 dungeon stones."
 		},
 		{ "id": "maintainer-confirmed-services", "kind": "maintainer-input", "title": "Maintainer-confirmed service assumptions", "url": null, "accessedAt": "2026-08-07", "note": "Customers supply equipment and Seal Locks. Locks are not part of provider costs. Icarus and Rikimo service prices are provisional." },
 		{ "id": "maintainer-confirmed-buffs", "kind": "maintainer-input", "title": "Maintainer-confirmed buff scope and durations", "url": null, "accessedAt": "2026-08-07", "note": "Combat and Utility Elixirs are always used together as Flasks. Sweet Mutant is omitted because it has no modeled Ely cost and is used regardless. Premium Syrup lasts two hours; Advanced Premium lasts one hour and can be made from two Premium Syrups. Guild foods and Hero's Defense Nostrum are excluded." }
 	],
 	"rewardItems": [
-		{ "id": "pleroma-incomplete-demigod-torn-wing", "name": "Torn Wing of the Incomplete Demon God", "route": "service", "icon": "/enhancement-calculator/materials/190148890.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148890 },
-		{ "id": "pleroma-incomplete-demigod-horn", "name": "Horn of the Incomplete Demon God", "route": "service", "icon": "/enhancement-calculator/materials/190148891.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148891 },
-		{ "id": "pleroma-advanced-equipment-coupon", "name": "Advanced Pleroma Equipment Coupon", "route": "market", "icon": "/images/dungeon-earnings/rewards/190148908.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148908 },
-		{ "id": "demiurge-ascension-stone", "name": "Demiurge Stone of Ascension", "route": "service", "icon": "/enhancement-calculator/materials/190148894.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148894 },
 		{ "id": "emeraldia-dorothea-emerald-bow", "name": "Dorothea's Emerald Bow", "route": "service", "icon": "/enhancement-calculator/materials/190149189.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149189 },
 		{ "id": "emeraldia-dorothea-red-shoes", "name": "Dorothea's Red Shoes", "route": "service", "icon": "/enhancement-calculator/materials/190149190.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149190 },
 		{ "id": "emeraldia-advanced-equipment-coupon", "name": "Advanced Emeraldia Equipment Coupon", "route": "market", "icon": "/images/dungeon-earnings/rewards/190149196.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149196 },
@@ -52,8 +47,6 @@
 		{ "id": "kaulini-ascension-stone", "name": "Kaulini's Stone of Ascension", "gameItemId": 190149773, "route": "service", "icon": "/enhancement-calculator/materials/190149773.png", "sourceIds": ["global-2026-12-24"] }
 	],
 	"serviceRecipes": [
-		{ "id": "pleroma-6-to-7", "name": "Pleroma 6→7", "inputs": [{"itemId": "pleroma-incomplete-demigod-torn-wing", "quantity": 100}, {"itemId": "pleroma-incomplete-demigod-horn", "quantity": 100}, {"itemId": "demiurge-ascension-stone", "quantity": 50}], "providerElyCostEly": 200000000, "customerPriceItemId": "pleroma-6-to-7", "customerSuppliedSealLocks": 10, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Standard Pleroma weapons. Annihilation of Praise uses only 10 of each main material for ascension.", "status": "confirmed" },
-		{ "id": "pleroma-0-to-6", "name": "Pleroma 0→6", "inputs": [{"itemId": "pleroma-incomplete-demigod-torn-wing", "quantity": 60}, {"itemId": "pleroma-incomplete-demigod-horn", "quantity": 60}], "providerElyCostEly": 0, "customerPriceItemId": "pleroma-0-to-6", "customerSuppliedSealLocks": 10, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Six upgrades, each requiring 10 wings and 10 horns.", "status": "confirmed" },
 		{ "id": "emeraldia-0-to-6", "name": "Emeraldia 0→6", "inputs": [{"itemId": "emeraldia-dorothea-emerald-bow", "quantity": 3839}, {"itemId": "emeraldia-dorothea-red-shoes", "quantity": 3839}], "providerElyCostEly": 600000000, "customerPriceItemId": "emeraldia-0-to-6", "customerSuppliedSealLocks": 5, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer supplies the equipment and locks.", "status": "confirmed" },
 		{ "id": "emeraldia-6-to-7", "name": "Emeraldia 6→7", "inputs": [{"itemId": "emeraldia-dorothea-emerald-bow", "quantity": 999}, {"itemId": "emeraldia-dorothea-red-shoes", "quantity": 999}, {"itemId": "dorothea-ascension-stone", "quantity": 500}], "providerElyCostEly": 2000000000, "customerPriceItemId": "emeraldia-6-to-7", "customerSuppliedSealLocks": 10, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer supplies the equipment and locks.", "status": "confirmed" },
 		{ "id": "wings-of-icarus-6-to-7", "name": "Wings of Icarus 6→7", "inputs": [{"itemId": "icarus-demon-realm-lords-gluttony", "quantity": 1300}, {"itemId": "icarus-demon-realm-lords-pride", "quantity": 1300}, {"itemId": "grendel-ascension-stone", "quantity": 500}], "providerElyCostEly": 2000000000, "customerPriceItemId": "wings-of-icarus-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer payment is provisional. The customer supplies equipment and locks.", "status": "provisional" },
@@ -62,25 +55,6 @@
 	],
 	"costItems": [],
 	"dungeons": [
-		{
-			"id": "pleroma",
-			"name": "Pleroma",
-			"requirement": { "kind": "ascension", "value": 8000, "label": "Ascension 8000" },
-			"image": "/images/dungeon-earnings/dungeons/pleroma.jpg",
-			"sourceIds": ["global-2026-12-24", "latale-info-pleroma", "maintainer-confirmed-rewards"],
-			"difficulties": {
-				"D4": { "serviceStrategyIds": ["pleroma-0-to-6"], "rewards": [{"itemId": "pleroma-incomplete-demigod-torn-wing", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}, {"itemId": "pleroma-incomplete-demigod-horn", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}] },
-				"D5": {
-					"serviceStrategyIds": ["pleroma-6-to-7", "pleroma-0-to-6"],
-					"rewards": [
-						{ "itemId": "pleroma-incomplete-demigod-torn-wing", "yield": {"status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases."}, "d5BonusEligible": false },
-						{ "itemId": "pleroma-incomplete-demigod-horn", "yield": {"status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases."}, "d5BonusEligible": false },
-						{ "itemId": "pleroma-advanced-equipment-coupon", "yield": {"status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward."}, "d5BonusEligible": false },
-						{ "itemId": "demiurge-ascension-stone", "yield": {"status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward."}, "d5BonusEligible": false }
-					]
-				}
-			}
-		},
 		{
 			"id": "emeraldia",
 			"name": "Emeraldia",

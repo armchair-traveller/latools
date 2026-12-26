@@ -20,23 +20,23 @@ import {
 
 test('a draft price blocks only a relevant run and invalid legacy drafts never reload', () => {
 	const wings = 'wings-of-icarus-6-to-7';
-	const pleroma = 'pleroma-6-to-7';
-	const editable = new Set([wings, pleroma, 'premium-syrup']);
-	const saved = restoreOverrides({ [wings]: 'abc', [pleroma]: '9B', fixed: '3m', 'premium-syrup': '0' }, editable);
-	assert.deepEqual(saved, { [pleroma]: '9b', 'premium-syrup': '0' });
+	const emeraldia = 'emeraldia-6-to-7';
+	const editable = new Set([wings, emeraldia, 'premium-syrup']);
+	const saved = restoreOverrides({ [wings]: 'abc', [emeraldia]: '9B', fixed: '3m', 'premium-syrup': '0' }, editable);
+	assert.deepEqual(saved, { [emeraldia]: '9b', 'premium-syrup': '0' });
 
 	const inputs = { [wings]: 'abc', ...saved };
-	const review = reviewPrices(inputs, new Set([pleroma]));
+	const review = reviewPrices(inputs, new Set([emeraldia]));
 	assert.deepEqual(review.invalid, [wings]);
 	assert.deepEqual(review.blocking, []);
-	assert.equal(review.values[pleroma], 9_000_000_000);
+	assert.equal(review.values[emeraldia], 9_000_000_000);
 	assert.deepEqual(reviewPrices(inputs, new Set([wings])).blocking, [wings]);
-	const both = reviewPrices({ ...inputs, [pleroma]: 'oops' }, new Set([pleroma]), saved);
+	const both = reviewPrices({ ...inputs, [emeraldia]: 'oops' }, new Set([emeraldia]), saved);
 	assert.deepEqual(both.persist, saved);
-	const corrected = reviewPrices({ [pleroma]: '', [wings]: '10B' }, new Set([wings]), saved);
+	const corrected = reviewPrices({ [emeraldia]: '', [wings]: '10B' }, new Set([wings]), saved);
 	assert.deepEqual(corrected.persist, { [wings]: '10b' });
-	assert.deepEqual(both.blocking, [pleroma]);
-	assert.deepEqual(both.invalid, [pleroma, wings]);
+	assert.deepEqual(both.blocking, [emeraldia]);
+	assert.deepEqual(both.invalid, [emeraldia, wings]);
 });
 
 test('parses and formats compact Ely values', () => {
@@ -725,7 +725,7 @@ test('checked-in Global buffs cover essentials, optional prices and mutually exc
 	assert.equal(currentBuffs.get('heroes-attack-nostrum-ii')?.standardPreset, false);
 	assert.equal(currentPrice('heroes-set').unitEly, 245_000_000);
 	assert.equal(currentPrice('heroes-attack-nostrum-ii').unitEly, 95_000_000);
-	const withBuffs = (...selectedBuffIds) => globalRun('pleroma', 'D4', { selectedBuffIds });
+	const withBuffs = (...selectedBuffIds) => globalRun('emeraldia', 'D4', { selectedBuffIds });
 	assert.throws(
 		() => withBuffs('heroes-set', 'heroes-attack-nostrum-ii'),
 		/Conflicting buffs in exclusivity group heroes-attack/
@@ -749,10 +749,9 @@ test('checked-in Global buffs cover essentials, optional prices and mutually exc
 	);
 });
 
-test('all five Global profiles apply expected yields once and add advanced coupons only on D5', () => {
+test('all Global profiles apply expected yields once and add advanced coupons only on D5', () => {
 	const profiles = [
 		// Dungeon, D4 and D5 yield of each material, advanced coupon price.
-		['pleroma', 118, 121, 200_000_000],
 		['emeraldia', 118, 121, 255_000_000],
 		['wings-of-icarus', 118, 127.5, 180_000_000],
 		['likimo-pelke', 118, 127.5, 260_000_000],
@@ -796,8 +795,6 @@ test('all five Global profiles apply expected yields once and add advanced coupo
 test('Global service recipes apply the updated ingredient counts, fees, quotes and customer locks', () => {
 	const recipes = [
 		// Recipe ID, amount of each material, stones, provider Ely, customer locks, customer quote.
-		['pleroma-0-to-6', 60, 0, 0, 10, null],
-		['pleroma-6-to-7', 100, 50, 200_000_000, 10, null],
 		['emeraldia-0-to-6', 3839, 0, 600_000_000, 5, 20_000_000_000],
 		['emeraldia-6-to-7', 999, 500, 2_000_000_000, 10, 25_000_000_000],
 		['wings-of-icarus-6-to-7', 1300, 500, 2_000_000_000, 50, 20_000_000_000],
@@ -820,30 +817,49 @@ test('Global service recipes apply the updated ingredient counts, fees, quotes a
 	}
 });
 
-test('Pleroma preserves auction income while waiting for applicable post-update service quotes', () => {
-	const normal = globalRun('pleroma', 'D4');
+test('Emeraldia prioritizes ascension and preserves auction income while service quotes are pending', () => {
+	const unquoted = {
+		...currentSnapshot,
+		prices: currentSnapshot.prices.map((price) =>
+			price.kind === 'service' && price.itemId.startsWith('emeraldia-')
+				? pending(price.itemId, price.kind)
+				: price
+		)
+	};
+	const normal = globalRun('emeraldia', 'D4', { snapshot: unquoted });
 	assert.equal(normal.estimateState, 'lower-bound');
-	assert.deepEqual(normal.missingIncomePriceIds, ['pleroma-0-to-6']);
-	assert.equal(normal.serviceStrategyRows[0].servicesPerClear, 118 / 60);
+	assert.deepEqual(normal.missingIncomePriceIds, ['emeraldia-0-to-6']);
+	assert.equal(normal.serviceStrategyRows[0].servicesPerClear, 118 / 3839);
 
-	const result = globalRun('pleroma', 'D5');
+	const result = globalRun('emeraldia', 'D5', { snapshot: unquoted });
 	assert.equal(result.estimateState, 'lower-bound');
-	assert.deepEqual(result.missingIncomePriceIds, ['pleroma-6-to-7', 'pleroma-0-to-6']);
+	assert.deepEqual(result.missingIncomePriceIds, ['emeraldia-6-to-7', 'emeraldia-0-to-6']);
 	assert.ok(result.serviceStrategyRows.every((row) => row.netPerClearEly === null));
-	assert.equal(result.perClear.totalRewardProceedsEly, 594_000_000);
+	assert.equal(result.perClear.totalRewardProceedsEly, 757_350_000);
 	assert.equal(result.perHour.potentialNetEly, result.perHour.directNetEly);
 
-	const quoted = globalRun('pleroma', 'D5', {
-		priceOverrides: { 'pleroma-6-to-7': 1_000_000_000, 'pleroma-0-to-6': 60_000_000 }
+	const scarce = globalRun('emeraldia', 'D5', {
+		snapshot: unquoted,
+		yieldOverrides: { 'emeraldia-dorothea-red-shoes': 25 }
+	});
+	assert.equal(scarce.serviceStrategyRows[0].servicesPerClear, 25 / 999);
+	assert.equal(scarce.serviceStrategyRows[1].servicesPerClear, 0);
+	assert.deepEqual(scarce.missingIncomePriceIds, ['emeraldia-6-to-7']);
+
+	const quoted = globalRun('emeraldia', 'D5', {
+		snapshot: unquoted,
+		priceOverrides: { 'emeraldia-6-to-7': 25_000_000_000, 'emeraldia-0-to-6': 20_000_000_000 }
 	});
 	const [ascend, upgrade] = quoted.serviceStrategyRows;
 	assert.equal(quoted.estimateState, 'complete');
-	assert.equal(ascend.servicesPerClear, 21 / 50);
+	assert.equal(ascend.servicesPerClear, 21 / 500);
 	assert.equal(ascend.providerCostPerClearEly, 84_000_000);
-	assert.equal(upgrade.servicesPerClear, (121 - 42) / 60);
-	assert.equal(upgrade.providerCostPerClearEly, 0);
-	assert.equal(quoted.perClear.serviceRawNetEly, 415_000_000);
-	assert.equal(quoted.perClear.totalRewardProceedsEly, 1_009_000_000);
+	const upgrades = (121 - (21 / 500) * 999) / 3839;
+	assert.equal(upgrade.servicesPerClear, upgrades);
+	assert.equal(upgrade.providerCostPerClearEly, upgrades * 600_000_000);
+	const serviceNet = (21 / 500) * 23_000_000_000 + upgrades * 19_400_000_000;
+	assert.ok(Math.abs(quoted.perClear.serviceRawNetEly - serviceNet) < 0.001);
+	assert.ok(Math.abs(quoted.perClear.totalRewardProceedsEly - (757_350_000 + serviceNet)) < 0.001);
 });
 
 test('both materials share one gross coupon quote and one conversion charge per 2,000 units', () => {
@@ -903,7 +919,7 @@ test('Kaulini quotes compete with the after-fee value of materials consumed for 
 	});
 	assert.equal(quoteToMatchAuction(custom.serviceStrategyRows[0], custom.rewardRows), 15_294_000_000);
 	assert.ok(custom.perHour.potentialNetEly > custom.perHour.directNetEly);
-	const bound = globalRun('pleroma', 'D5');
+	const bound = globalRun('emeraldia', 'D5');
 	assert.equal(quoteToMatchAuction(bound.serviceStrategyRows[0], bound.rewardRows), null);
 });
 
@@ -917,13 +933,6 @@ test('observed yields allow zero and fractional materials while preserving other
 	);
 	assert.equal(result.perClear.marketNetEly, 70.5 * 4_900_000 + 891_000_000);
 	assert.equal(globalRun('amaranth-nova', 'D5').rewardRows[0].effectiveExpectedPerClear, 78);
-
-	const scarce = globalRun('pleroma', 'D5', {
-		yieldOverrides: { 'pleroma-incomplete-demigod-horn': 25 }
-	});
-	assert.equal(scarce.serviceStrategyRows[0].servicesPerClear, 0.25);
-	assert.equal(scarce.serviceStrategyRows[1].servicesPerClear, 0);
-	assert.deepEqual(scarce.missingIncomePriceIds, ['pleroma-6-to-7']);
 });
 
 test('invalid observations and material lot sizes cannot produce a payout', () => {

@@ -14,7 +14,7 @@ A growing collection of English-language LaTale fan utilities, including a scena
 - Inventory expansion checklist at `/inventory-expansion`: 137 translated reward sources, English/Korean search, slot totals, and progress saved in the browser
 - Scenario walkthrough at `/scenario`
 - Separate dialogue reader at `/scenario-script`, with Global client dialogue, the Korean original, character portraits, dialogue choices, and a customizable character name
-- [Dungeon Earnings](docs/dungeon-earnings-maintenance.md) at `/dungeon-earnings` compares D4 and D5 runs from Pleroma through Amaranth Nova with saved clear times, drop averages, buff costs, auction listings and upgrade services
+- [Dungeon Earnings](docs/dungeon-earnings-maintenance.md) at `/dungeon-earnings` compares D4 and D5 runs from Emeraldia through Amaranth Nova with saved clear times, drop averages, buff costs, auction listings and upgrade services
 - Current event exchange guide at `/event-exchange`, ranked by maintainer-confirmed Ely value per point
 - Current flash sale guide at `/flash-sale`, ranked per cycle by maintainer-confirmed Ely value per LTC
 - All 143 main and side scenarios, with 863 ordered quest steps across four chapters

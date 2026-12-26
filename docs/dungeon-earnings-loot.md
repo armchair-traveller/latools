@@ -8,21 +8,19 @@ Use the following rows to check the [catalog](../static/data/dungeon-earnings/ca
 
 | Dungeon | INDUN / stage | MOBARRANGE | MOBLOOT | ITEMSET | Bags × units | Mean of each material |
 |---|---|---|---|---|---|---:|
-| Pleroma | 435 / 601 | 29226 | 810010848 | 150303 | 28 × 4–7 | 77 |
 | Emeraldia | 441 / 654 | 30918 | 810011285 | 150312 | 28 × 4–7 | 77 |
 | Wings of Icarus | 449 / 684 | 32314 | 810011945 | 150316 | 28 × 4–7 | 77 |
 | Rikimo Pelke | 456 / 707 | 32664 | 810012206 | 150318 | 14 × 11–15 | 91 |
 | Amaranth Nova | 528 / 714 | 33101 | 810012604 | 150324 | 10 × 11–15 | 65 |
 
-The older four dungeons have historical estimates from players at capped item drop rate. Those estimates include additional sources. Keep them distinct from the regular chest in this table. The Global D4 and D5 rows of `INDUN_DIFFICULTY_RATIO` have `_ItemProbability_Ratio = 100`. Difficulty-specific placements account for extra rewards. Applying a flat D5 multiplier on top would double count the modeled bonus.
+The three older dungeons have historical estimates from players at capped item drop rate. Those estimates include additional sources. Keep them distinct from the regular chest in this table. The Global D4 and D5 rows of `INDUN_DIFFICULTY_RATIO` have `_ItemProbability_Ratio = 100`. Difficulty-specific placements account for extra rewards. Applying a flat D5 multiplier on top would double count the modeled bonus.
 
 ## D5 stones and coupons
 
-All five D5-only chests specify three bags. Each bag lists seven ascension stones in slot 2 and one advanced equipment coupon in slot 3, both at the maximum listed probability. This supports a model of **21 stones and 3 advanced coupons** when the D5 chest is collected. Only the advanced coupon has `ITEM_3._Trade = 1`. A coupon requires a separate market quote.
+All four D5-only chests specify three bags. Each bag lists seven ascension stones in slot 2 and one advanced equipment coupon in slot 3, both at the maximum listed probability. This supports a model of **21 stones and 3 advanced coupons** when the D5 chest is collected. Only the advanced coupon has `ITEM_3._Trade = 1`. A coupon requires a separate market quote.
 
 | Dungeon | MOBARRANGE | MOBLOOT | Stone ID | Advanced coupon ID |
 |---|---:|---:|---:|---:|
-| Pleroma | 29228 | 810010850 | 190148894 | 190148908 |
 | Emeraldia | 30917 | 810011284 | 190149194 | 190149196 |
 | Wings of Icarus | 32312 | 810011947 | 190149408 | 190149410 |
 | Rikimo Pelke | 32666 | 810012208 | 190149598 | 190149597 |

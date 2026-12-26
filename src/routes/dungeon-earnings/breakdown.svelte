@@ -269,7 +269,7 @@
 							<div class="pair">Upgrades per clear <b>{quantity(path.servicesPerClear)}</b></div>
 						{/if}
 						<p>
-							Buyer supplies gear and {path.customerSuppliedSealLocks} Seal Locks. {#if path.strategyId.startsWith('pleroma')}{path.note}{/if}
+							Buyer supplies gear and {path.customerSuppliedSealLocks} Seal Locks.
 						</p>
 						{#each path.inputs as input (input.itemId)}
 							<div class="pair">

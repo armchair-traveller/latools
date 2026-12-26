@@ -10,21 +10,18 @@ const errors = [];
 const warnings = [];
 
 const expectedDungeons = new Map([
-	['pleroma', ['ascension', 8000]],
 	['emeraldia', ['ascension', 9000]],
 	['wings-of-icarus', ['ascension', 9999]],
 	['likimo-pelke', ['super-level', 5]],
 	['amaranth-nova', ['super-level', 10]]
 ]);
 const fixedD5Rewards = new Map([
-	['pleroma', ['pleroma-advanced-equipment-coupon', 'demiurge-ascension-stone']],
 	['emeraldia', ['emeraldia-advanced-equipment-coupon', 'dorothea-ascension-stone']],
 	['wings-of-icarus', ['wings-of-icarus-advanced-equipment-coupon', 'grendel-ascension-stone']],
 	['likimo-pelke', ['likimo-pelke-advanced-equipment-coupon', 'belial-ascension-stone']],
 	['amaranth-nova', ['amaranth-nova-advanced-equipment-coupon', 'kaulini-ascension-stone']]
 ]);
 const expectedMainYields = new Map([
-	['pleroma', { D4: 118, D5: 121 }],
 	['emeraldia', { D4: 118, D5: 121 }],
 	['wings-of-icarus', { D4: 118, D5: 127.5 }],
 	['likimo-pelke', { D4: 118, D5: 127.5 }],
@@ -253,7 +250,7 @@ for (const [i, dungeon] of (catalog.dungeons ?? []).entries()) {
 		for (const row of mainRows) check(row.yield?.expectedPerClear === expectedMainYields.get(dungeon.id)?.[difficulty], `${profileContext} main material ${row.itemId} has incorrect expected yield.`);
 	}
 }
-check(dungeonIds.size === expectedDungeons.size, 'Catalog must contain exactly five supported dungeons.');
+check(dungeonIds.size === expectedDungeons.size, 'Catalog must contain exactly the supported dungeons.');
 
 const buffIds = new Map();
 const buffPriceIds = new Set();

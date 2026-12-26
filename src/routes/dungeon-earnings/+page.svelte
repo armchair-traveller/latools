@@ -55,7 +55,6 @@
 
 	// Dungeon bosses from the Global scenario objectives and the script portrait index.
 	const portraits: Record<string, string> = {
-		pleroma: '/npc/1331.png',
 		emeraldia: '/npc/1401.png',
 		'wings-of-icarus': '/npc/1428.png',
 		'likimo-pelke': '/npc/1562.png',
@@ -458,15 +457,6 @@
 			selectedDungeonId = value.selectedDungeonId;
 		}
 		if (value.difficulty === 'D4' || value.difficulty === 'D5') difficulty = value.difficulty;
-		if (isRecord(value.clearTimes)) {
-			const restoredTimes: Record<string, TimeInput> = {};
-			for (const [key, time] of Object.entries(value.clearTimes)) {
-				if (isRecord(time) && typeof time.minutes === 'string' && typeof time.seconds === 'string') {
-					restoredTimes[key] = { minutes: time.minutes, seconds: time.seconds };
-				}
-			}
-			clearTimes = restoredTimes;
-		}
 		if (Array.isArray(value.selectedBuffIds)) {
 			selectedBuffIds = isLegacyStandardPreset(value.selectedBuffIds)
 				? [...standardBuffIds]
@@ -474,18 +464,22 @@
 		}
 		if (isRecord(value.overrides))
 			overrides = restoreOverrides(migrateCouponPrices(value.overrides), editablePriceIds);
-		if (isRecord(value.yields)) {
-			for (const dungeon of data.catalog.dungeons) {
-				for (const mode of ['D4', 'D5'] as const) {
-					const key = dungeon.id + ':' + mode;
-					const saved = value.yields[key];
-					if (!isRecord(saved)) continue;
-					for (const { itemId } of dungeon.difficulties[mode].rewards) {
-						const raw = saved[itemId];
-						if (typeof raw === 'string' && parseYield(raw) !== null) {
-							yields[key] ??= {};
-							yields[key][itemId] = raw;
-						}
+		// Restore only profiles still in the catalog, so retired runs leave no stale settings.
+		for (const dungeon of data.catalog.dungeons) {
+			for (const mode of ['D4', 'D5'] as const) {
+				const key = dungeon.id + ':' + mode;
+				const time = isRecord(value.clearTimes) ? value.clearTimes[key] : null;
+				if (isRecord(time) && typeof time.minutes === 'string' && typeof time.seconds === 'string') {
+					clearTimes[key] = { minutes: time.minutes, seconds: time.seconds };
+				}
+
+				const saved = isRecord(value.yields) ? value.yields[key] : null;
+				if (!isRecord(saved)) continue;
+				for (const { itemId } of dungeon.difficulties[mode].rewards) {
+					const raw = saved[itemId];
+					if (typeof raw === 'string' && parseYield(raw) !== null) {
+						yields[key] ??= {};
+						yields[key][itemId] = raw;
 					}
 				}
 			}
@@ -920,7 +914,8 @@
 	.places :global([data-slot='toggle-group']) {
 		width: 100%;
 		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
 		gap: clamp(10px, 1.25cqw, 18px);
 		margin-bottom: var(--panel-gap);
 	}

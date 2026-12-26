@@ -17,11 +17,11 @@ These values are **per material per clear**. Each dungeon has two main materials
 
 | Dungeon | D4 | D5 | Basis |
 | --- | ---: | ---: | --- |
-| Pleroma and Emeraldia | 118 | 121 | Observed capped drop model. Midpoint of 110–120 raw plus three dismantled bases at D4 or six at D5. |
+| Emeraldia | 118 | 121 | Observed capped drop model. Midpoint of 110–120 raw plus three dismantled bases at D4 or six at D5. |
 | Wings of Icarus and Rikimo Pelke | 118 | 127.5 | Same D4 model. D5 includes 121, one extra dismantled base and half the observed 7–15 material bag's mean. |
 | Amaranth Nova | 65 | 78 | Global chest estimate. D5 assumes one roll from each of two ore crystals. Boss drops, salvage, quests and point rewards are excluded. |
 
-The first four profiles use maintainer observations from August 7, 2026. Nova uses the December 24 Global tables. Treat both as estimates. Record the route and included rewards when replacing a default with measured averages. The D5 totals already include the modeled extras. Keep `d5BonusEligible: false` on these rows to avoid applying another multiplier.
+The first three profiles use maintainer observations from August 7, 2026. Nova uses the December 24 Global tables. Treat both as estimates. Record the route and included rewards when replacing a default with measured averages. The D5 totals already include the modeled extras. Keep `d5BonusEligible: false` on these rows to avoid applying another multiplier.
 
 Each D5 profile also includes three tradable advanced equipment coupons and 21 ascension stones. Stones can be used for upgrades and contribute no auction proceeds. D4 has neither reward.
 
@@ -29,8 +29,7 @@ Each D5 profile also includes three tradable advanced equipment coupons and 21 a
 
 Each profile's `serviceStrategyIds` specifies the order in which recipes consume a shared inventory. For each recipe, the engine divides each available input by its required quantity and takes the smallest result. Fractional service counts represent averages over many clears. The engine deducts only the provider's Ely fee from the customer payment. Customers provide equipment and Seal Locks. The [verified recipe table](dungeon-earnings-global.md#upgrade-services) lists the individual lock counts.
 
-- Pleroma and Emeraldia use 0→6 at D4. D5 allocates 6→7 first, then uses the remaining materials for 0→6. Pleroma now needs 60 of each material and no Ely for 0→6. The standard 6→7 needs 100 of each, 50 stones and 200m Ely. The Annihilation of Praise exception is documented separately.
-- Both Pleroma customer quotes are pending. The August quotes predate the Global cost reduction. An unknown payment leaves the service estimate incomplete until the player enters a quote or the snapshot is updated.
+- Emeraldia uses 0→6 at D4. D5 allocates 6→7 first, then uses the remaining materials for 0→6.
 - Icarus and Rikimo support 6→7 at D5. Their 20b and 30b payments are provisional. Market revenue in this scenario uses only materials left after the service.
 - Nova D5 uses the sealable Kaulini 6→7 recipe once the player enters a customer quote. Break-even payments equal the provider fee plus the net auction value of the consumed materials. For Nova at 10b per coupon this is 2b + 3,400 × 4.9m = 18.66b Ely per upgrade.
 
@@ -70,9 +69,9 @@ Five buffs are essential. The engine includes Flasks, Critical Oil, Alvis Suppor
 
 ## Artwork and sources
 
-All images are served locally. The dungeon banners in `static/images/dungeon-earnings/dungeons/` use official Papaya Play artwork from [Pleroma](https://static.papayaplay.com/static/assets/images/latale/portal/update/stella/bg_map4.jpg), [Emeraldia](https://static.papayaplay.com/static/assets/images/latale/portal/update/mystic_emeralddia/bg_map4.jpg), [Wings of Icarus](https://static.papayaplay.com/static/assets/images/latale/portal/update/bugaboo/bg_map4.jpg), [Rikimo Pelke](https://static.papayaplay.com/static/assets/images/latale/portal/update/devils_whisper/web/page/map/4/thumbnail_1.jpg) and [Amaranth Nova](https://static.papayaplay.com/static/assets/images/commonEvent/loginEvent/latale/maps/map-4.webp).
+All images are served locally. The dungeon banners in `static/images/dungeon-earnings/dungeons/` use official Papaya Play artwork from [Emeraldia](https://static.papayaplay.com/static/assets/images/latale/portal/update/mystic_emeralddia/bg_map4.jpg), [Wings of Icarus](https://static.papayaplay.com/static/assets/images/latale/portal/update/bugaboo/bg_map4.jpg), [Rikimo Pelke](https://static.papayaplay.com/static/assets/images/latale/portal/update/devils_whisper/web/page/map/4/thumbnail_1.jpg) and [Amaranth Nova](https://static.papayaplay.com/static/assets/images/commonEvent/loginEvent/latale/maps/map-4.webp).
 
-The five advanced coupon icons in `static/images/dungeon-earnings/rewards/` come from Global `ITEM_3` → `GLOBAL_RES` → `ItemEtc_Icon26` through `ItemEtc_Icon28`. Materials and stones reuse `static/enhancement-calculator/materials/<gameItemId>.png`.
+The four advanced coupon icons in `static/images/dungeon-earnings/rewards/` come from Global `ITEM_3` → `GLOBAL_RES` → `ItemEtc_Icon26` through `ItemEtc_Icon28`. Materials and stones reuse `static/enhancement-calculator/materials/<gameItemId>.png`.
 
 [LaTale Info](https://latale.info/67) provided earlier dungeon references. [Ramu Wiki](https://latale.wiki/buff-items?tab=combat) supplied buff descriptions and icons. The August 7 buff artwork includes [Advanced Premium Syrup](https://latale.wiki/icons/items/170196680.png), [Premium Syrup](https://latale.wiki/icons/items/170195643.png), [Shining Storm Potion](https://latale.wiki/icons/items/170196890.png), [Hero's Attack Nostrum I](https://latale.wiki/icons/royal-simulator/6479b041babe3e47.png) for Hero's Set and [Hero's Attack Nostrum II](https://latale.wiki/icons/royal-simulator/dd449845fa4cc0ba.png). Flasks use the Combat Elixir icon. LaTale names and artwork belong to their respective rights holders.
 

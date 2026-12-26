@@ -11,8 +11,6 @@ from global_scenarios import ROOT, load_tables
 # Representative ITEM_UPGRADE rows for the sealable variants. See
 # docs/dungeon-earnings-global.md for other variants and known exceptions.
 UPGRADES = {
-    "pleroma-0-to-6": range(80105001, 80105007),
-    "pleroma-6-to-7": [80105007],
     "emeraldia-0-to-6": range(120115501, 120115507),
     "emeraldia-6-to-7": [120115507],
     "wings-of-icarus-6-to-7": [10215807],
