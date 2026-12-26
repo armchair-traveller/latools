@@ -13,19 +13,22 @@ const expectedDungeons = new Map([
 	['pleroma', ['ascension', 8000]],
 	['emeraldia', ['ascension', 9000]],
 	['wings-of-icarus', ['ascension', 9999]],
-	['likimo-pelke', ['super-level', 5]]
+	['likimo-pelke', ['super-level', 5]],
+	['amaranth-nova', ['super-level', 10]]
 ]);
 const fixedD5Rewards = new Map([
 	['pleroma', ['pleroma-advanced-equipment-coupon', 'demiurge-ascension-stone']],
 	['emeraldia', ['emeraldia-advanced-equipment-coupon', 'dorothea-ascension-stone']],
 	['wings-of-icarus', ['wings-of-icarus-advanced-equipment-coupon', 'grendel-ascension-stone']],
-	['likimo-pelke', ['likimo-pelke-advanced-equipment-coupon', 'belial-ascension-stone']]
+	['likimo-pelke', ['likimo-pelke-advanced-equipment-coupon', 'belial-ascension-stone']],
+	['amaranth-nova', ['amaranth-nova-advanced-equipment-coupon', 'kaulini-ascension-stone']]
 ]);
 const expectedMainYields = new Map([
 	['pleroma', { D4: 118, D5: 121 }],
 	['emeraldia', { D4: 118, D5: 121 }],
 	['wings-of-icarus', { D4: 118, D5: 127.5 }],
-	['likimo-pelke', { D4: 118, D5: 127.5 }]
+	['likimo-pelke', { D4: 118, D5: 127.5 }],
+	['amaranth-nova', { D4: 65, D5: 78 }]
 ]);
 const expectedBuffIds = new Set([
 	'flasks',
@@ -84,7 +87,7 @@ function noDerived(value, context) {
 }
 async function localAsset(path, context, nullable = false) {
 	if (path === null && nullable) return;
-	check(nonEmpty(path) && path.startsWith('/images/dungeon-earnings/'), `${context} must be a local dungeon-earnings image path${nullable ? ' or null' : ''}.`);
+	check(nonEmpty(path) && (path.startsWith('/images/dungeon-earnings/') || /^\/enhancement-calculator\/materials\/\d+\.png$/.test(path)), `${context} must be a local dungeon-earnings image path${nullable ? ' or null' : ''}.`);
 	if (!nonEmpty(path) || !path.startsWith('/')) return;
 	try { await access(resolve(staticRoot, path.slice(1))); } catch { errors.push(`${context} does not exist: ${path}`); }
 }
@@ -154,7 +157,10 @@ for (const [i, item] of (catalog.rewardItems ?? []).entries()) {
 	if (nonEmpty(item.id)) rewardItems.set(item.id, item);
 	check(nonEmpty(item.name), `${context}.name is required.`);
 	check(['market', 'service'].includes(item.route), `${context}.route must be market or service.`);
+	check(Number.isSafeInteger(item.gameItemId) && item.gameItemId > 0, `${context} requires a Global ID.`);
+	if ('marketLotSize' in item) check(nonEmpty(item.marketPriceItemId), `${context}.marketLotSize requires a coupon price.`);
 	if ('marketPriceItemId' in item) {
+		check(item.marketLotSize === 2000 && item.marketConversionCostPerUnitEly === 50000, `${context} must model a 2,000-material coupon with a 100m exchange cost.`);
 		check(item.route === 'market', `${context}.marketPriceItemId requires market route.`);
 		check(nonEmpty(item.marketPriceItemId), `${context}.marketPriceItemId must be non-empty.`);
 	}
@@ -247,7 +253,7 @@ for (const [i, dungeon] of (catalog.dungeons ?? []).entries()) {
 		for (const row of mainRows) check(row.yield?.expectedPerClear === expectedMainYields.get(dungeon.id)?.[difficulty], `${profileContext} main material ${row.itemId} has incorrect expected yield.`);
 	}
 }
-check(dungeonIds.size === expectedDungeons.size, 'Catalog must contain exactly four supported dungeons.');
+check(dungeonIds.size === expectedDungeons.size, 'Catalog must contain exactly five supported dungeons.');
 
 const buffIds = new Map();
 const buffPriceIds = new Set();
@@ -325,6 +331,7 @@ for (const [i, price] of (snapshot?.prices ?? []).entries()) {
 	prices.set(key, price);
 	itemPriceOwners.set(price.itemId, price.kind);
 	check(['priced', 'pending'].includes(price.status), `${context}.status is invalid.`);
+	if ('provisional' in price) check(typeof price.provisional === 'boolean' && price.status === 'priced', `${context}.provisional requires a boolean on a priced item.`);
 	check(typeof price.note === 'string', `${context}.note must be a string.`);
 	references(price.sourceIds, knownSnapshotSources, `${context}.sourceIds`);
 	if (price.status === 'priced') {

@@ -1,413 +1,352 @@
 <script lang="ts">
-	import Timer from '@lucide/svelte/icons/timer';
-	import Info from '@lucide/svelte/icons/info';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Coins from '@lucide/svelte/icons/coins';
+	import Clock from '@lucide/svelte/icons/clock-3';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
 	import type { DungeonEarningsEstimate } from '#lib/types.ts';
 	import { amount, quantity } from './display';
 
 	let {
 		calculation,
-		error,
-		priceError,
-		snapshotDate,
-		provisionalPrice,
-		provisionalLocks,
-		showPrices,
+		hourly = $bindable(),
+		timed,
+		dungeon,
+		provisional,
 		focusTime,
-		showInfo
+		showPrices
 	}: {
-		calculation: DungeonEarningsEstimate | null;
-		error: string | null;
-		priceError: boolean;
-		snapshotDate: string;
-		provisionalPrice: boolean;
-		provisionalLocks: boolean;
-		showPrices: () => void;
+		calculation: DungeonEarningsEstimate;
+		hourly: boolean;
+		timed: boolean;
+		dungeon: string;
+		provisional: boolean;
 		focusTime: () => void;
-		showInfo: () => void;
+		showPrices: (quote?: boolean) => void;
 	} = $props();
 
-	let totals = $derived(calculation?.perHour);
-	let direct = $derived(totals?.directNetEly ?? null);
-	let service = $derived(totals?.potentialNetEly ?? null);
-	let serviceNet = $derived(totals?.potentialServiceContributionEly ?? 0);
-	// A loss in either component can't be displayed as a stacked proportion.
-	let showBars = $derived(
-		direct !== null && service !== null && direct >= 0 && service >= serviceNet && serviceNet >= 0
-	);
-	let scale = $derived(Math.max(direct ?? 0, service ?? 0, 1));
+	let h = $derived(calculation.perHour);
+	let c = $derived(calculation.perClear);
+	let byHour = $derived(timed && hourly);
+	let scale = $derived(byHour ? calculation.clearsPerHour : 1);
+	let service = $derived(calculation.serviceStrategyRows.length > 0);
+	let needsQuote = $derived(calculation.serviceStrategyRows.some((row) => row.missingPriceIds.length));
+	let direct = $derived(timed ? h.directNetEly : c.marketNetEly);
+	let alternative = $derived(timed ? h.potentialNetEly : c.totalRewardProceedsEly);
+	let divisor = $derived(timed && !byHour ? calculation.clearsPerHour : 1);
+	let noMarket = $derived(!calculation.rewardRows.some((r) => r.route === 'market'));
 </script>
 
-<section class="results" aria-labelledby="net-heading">
-	<div class="net">
-		<div class="head">
-			<h2 id="net-heading">Net Ely per hour</h2>
-			{#if calculation}
-				<span class="rate"><Timer size={16} /> {quantity(calculation.clearsPerHour)} clears/h</span>
+<section class="estimate" aria-label="Estimated earnings">
+	<div class="feature">
+		<img alt="" src="/art/priring_03.png" />
+		<div class="heading">
+			<span><Coins size={18} /> {dungeon} · {calculation.difficulty}</span>
+			{#if timed}
+				<ToggleGroup.Root
+					type="single"
+					size="sm"
+					spacing={1}
+					aria-label="Earnings period"
+					bind:value={
+						() => (hourly ? 'hour' : 'clear'),
+						(v) => {
+							if (v) hourly = v === 'hour';
+						}
+					}
+				>
+					<ToggleGroup.Item value="clear">Per clear</ToggleGroup.Item>
+					<ToggleGroup.Item value="hour">Per hour</ToggleGroup.Item>
+				</ToggleGroup.Root>
 			{/if}
 		</div>
-		<div aria-live="polite" aria-atomic="true">
-			{#if direct !== null && service !== null}
-				<div class="metrics">
-					{@render metric('Direct market', direct, 0)}
-					{@render metric('Potential service-first', service, serviceNet)}
-				</div>
-				{#if showBars}
-					<div class="legend"><i></i>Market after costs <i></i>Service net</div>
-				{:else}
-					<p class="loss">
-						{direct < 0 || service < 0
-							? 'Negative values indicate a loss.'
-							: 'One part of this strategy costs more than it earns.'}
-					</p>
-				{/if}
-				{#if calculation?.isLowerBound}
-					<p class="warning">Known lower bound · Missing income excluded</p>
-				{:else if calculation?.overriddenPriceIds.length}
-					<button class="custom" onclick={showPrices}>Custom prices <ChevronRight size={14} /></button>
-				{:else}
-					<span class="sr-only">Complete estimate</span>
-				{/if}
-			{:else if calculation?.estimateState === 'blocked'}
-				<div class="empty">
-					<b>Buff price required</b>
-					<p>
-						Known rewards before buffs · {amount(calculation.perHour.rewardProceedsBeforeBuffsEly)} Ely/h
-					</p>
-					<button onclick={showPrices}>Review prices</button>
-				</div>
-			{:else if error}
-				<div class="empty">
-					<b>Estimate unavailable</b>
-					<p>{error}</p>
-					{#if priceError}
-						<button onclick={showPrices}>Review prices</button>
+		<div class="totals" aria-live="polite" aria-atomic="true">
+			<div>
+				<span>{timed ? 'Auction net' : 'Auction value'} per {byHour ? 'hour' : 'clear'}</span>
+				{#if noMarket && !timed}<strong class="muted">No sales</strong>
+				{:else if direct !== null}
+					<strong class={{ loss: direct < 0 }} title={quantity(direct / divisor) + ' Ely'}
+						>{amount(direct / divisor)} <small>Ely</small></strong
+					>
+				{:else}<button onclick={() => showPrices()}>Review prices <ArrowRight size={15} /></button>{/if}
+			</div>
+			{#if service}
+				<div>
+					<span>With upgrade services</span>
+					{#if needsQuote || alternative === null}
+						<button onclick={() => showPrices(true)}>Add quote <ArrowRight size={15} /></button>
+					{:else}
+						<strong
+							class={['potential', { loss: alternative < 0 }]}
+							title={quantity(alternative / divisor) + ' Ely'}
+							>{amount(alternative / divisor)} <small>Ely</small></strong
+						>
 					{/if}
 				</div>
-			{:else}
-				<div class="empty">
-					<b>How long does one run take?</b>
-					<p>
-						Compare selling your drops with offering upgrade services. Your setup is saved on this device.
-					</p>
-					<button onclick={focusTime}>Add your clear time</button>
+			{:else if timed && direct !== null}
+				<div>
+					<span>Net per {byHour ? 'clear' : 'hour'}</span>
+					<strong class={['potential', { loss: direct < 0 }]}
+						>{amount(direct / scale)} <small>Ely</small></strong
+					>
 				</div>
 			{/if}
 		</div>
-		<button class="caveat" onclick={showInfo}>
-			<Info size={14} />
-			<span
-				>Global · {snapshotDate}{provisionalPrice
-					? ' · Provisional service rates'
-					: provisionalLocks
-						? ' · Provisional seal counts'
-						: ''}</span
+		<div class="status">
+			{#if !timed}
+				<button class="hint" onclick={focusTime}
+					><Clock size={15} />Add time to include buffs <ArrowRight size={15} /></button
+				>
+			{:else}
+				<p class="hint">
+					<Clock size={15} />{quantity(calculation.clearsPerHour)} clears/h · Buffs included
+				</p>
+			{/if}
+			{#if provisional}
+				<button class="prelim" onclick={() => showPrices()}>Preliminary prices</button
+				>
+			{/if}
+		</div>
+	</div>
+
+	<div class="equation">
+		<div><span>Gross sales</span><b>{amount(c.marketGrossEly * scale)}</b></div>
+		<div><span>Auction fee</span><b>{amount(-c.marketFeeEly * scale)}</b></div>
+		{#if c.marketConversionCostEly}
+			<div><span>Conversion</span><b>{amount(-c.marketConversionCostEly * scale)}</b></div>
+		{/if}
+		<div>
+			<span>Buffs{timed ? '' : ' / h'}</span><b
+				>{h.buffCostEly === null ? 'Pending' : amount(-h.buffCostEly / divisor)}</b
 			>
-			<ChevronRight size={15} />
-		</button>
-		<img src="/art/priring_03.png" class="coinpet" alt="" />
+		</div>
 	</div>
 </section>
 
-{#snippet metric(label: string, total: number, contribution: number)}
-	<div class="metric">
-		<span>{label}</span>
-		<strong class={{ long: amount(total).length > 6 }} title={quantity(total) + ' Ely/h'}>
-			{amount(total)} <small>Ely</small>
-		</strong>
-		{#if showBars}
-			<div class="meter" aria-hidden="true">
-				<i style:width={(100 * (total - contribution)) / scale + '%'}></i>
-				<i style:width={(100 * contribution) / scale + '%'}></i>
-			</div>
-		{/if}
-	</div>
-{/snippet}
-
 <style>
-	.results {
-		container: estimate / inline-size;
-		min-width: 0;
-	}
-	.net {
-		isolation: isolate;
-		position: relative;
-		padding: 23px;
+	.estimate {
+		border: 1px solid var(--panel-stroke);
+		border-radius: 18px;
 		overflow: hidden;
-		color: #faf9ff;
-		border: 1px solid #494575;
-		border-radius: 17px;
+		background: var(--ui);
+		container: summary / inline-size;
+	}
+	.feature {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
 		background:
-			radial-gradient(ellipse at 100% 40%, #58539a7a, transparent 64%),
-			linear-gradient(120deg, #2f2850, #242143 48%, #242349);
+			radial-gradient(ellipse at 94% 73%, #69508b60, transparent 58%),
+			linear-gradient(105deg, #2b2451ec 10%, #352c69c9 65%, #302e6b77),
+			url(/art/starfall.webp) 0 5% / 205% auto;
+		padding: 18px 24px;
+		color: #fff;
 	}
-	.net::before {
-		content: '';
+	.feature img {
 		position: absolute;
-		inset: 0;
 		z-index: -1;
-		background:
-			linear-gradient(90deg, #252046 0%, #25204418 70%),
-			url(/art/starfall.webp) 0 3%/210% auto no-repeat;
-		mix-blend-mode: screen;
-		opacity: 0.22;
+		right: 2%;
+		bottom: 0;
+		width: clamp(104px, 21%, 143px);
+		filter: drop-shadow(0 8px 20px #f1a95048);
 	}
-	.coinpet {
-		position: absolute;
-		right: 14px;
-		top: 1px;
-		height: 92%;
-		max-width: 25%;
-		object-fit: contain;
-		z-index: -1;
-		filter: drop-shadow(0 5px 13px #120f3670);
-	}
-	.head,
-	.rate,
-	.legend,
-	.custom,
-	.caveat {
+	.heading,
+	.heading > span,
+	.hint,
+	.totals button {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 	}
-	.head {
-		gap: 21px;
-		flex-wrap: wrap;
+	.heading {
+		min-height: 33px;
+		justify-content: space-between;
+		font-size: 16px;
+		font-weight: 660;
+		letter-spacing: -0.02em;
 	}
-	h2 {
-		font-size: 1.1875rem;
-		line-height: 1.15;
-		font-weight: 670;
-		letter-spacing: -0.035em;
+	.heading > span :global(svg) {
+		color: #ffdb89;
 	}
-	.rate {
-		color: #d3cdec;
-		font-size: 0.875rem;
+	.heading :global([data-slot='toggle-group']) {
+		background: #171634da;
+		padding: 3px;
+		--foreground: white;
+		--muted: #635199;
+		--ring: #eee7ff;
 	}
-	.metrics {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		width: 76%;
-		gap: 23px;
-		color: #d8d9f1;
-		font-size: 0.9375rem;
-		margin: 22px 0 15px;
-	}
-	.metric {
+	.totals {
 		display: flex;
-		flex-direction: column;
-		justify-content: end;
-		container-type: inline-size;
+		align-items: center;
+		gap: clamp(22px, 7cqw, 85px);
+		margin: 18px 0 13px;
+		letter-spacing: -0.01em;
 	}
-	strong {
+	.totals span,
+	.hint {
+		font-size: 14px;
+		color: #e0dcfc;
+	}
+	.totals strong {
 		display: block;
-		font-size: min(2.875rem, 22cqi);
-		font-weight: 680;
-		line-height: 1.18;
+		color: #ffda86;
+		font-size: clamp(30px, 6cqw, 49px);
+		line-height: 1.2;
+		font-weight: 710;
 		letter-spacing: -0.055em;
-		color: white;
-		margin: 2px 0 12px;
 		white-space: nowrap;
 	}
-	strong.long {
-		font-size: min(2.875rem, 18.5cqi);
+	.totals strong.potential {
+		color: #f4efff;
+		font-size: clamp(24px, 4.8cqw, 40px);
 	}
-	small {
-		font-size: 0.45em;
+	.totals strong.loss {
+		color: #ffb4c6;
+	}
+	.totals strong.muted {
+		font-size: 23px;
+		color: #ede7ff;
+	}
+	.totals small {
+		font-size: 0.52em;
+		font-weight: 620;
 		letter-spacing: -0.02em;
-		font-weight: 560;
-		color: #d3cdec;
 	}
-	.meter {
-		display: flex;
-		background: #514c75;
-		height: 7px;
-		border-radius: 6px;
-		overflow: hidden;
+	.totals button {
+		margin-top: 8px;
+		font-size: 17px;
+		color: #ffda86;
 	}
-	.meter i {
-		transition: width 0.2s ease-out;
-	}
-	.meter i + i {
-		box-shadow: inset 3px 0 #30294f;
-	}
-	.legend,
-	.loss,
-	.warning,
-	.custom {
-		font-size: 0.8125rem;
-		color: #c6cbe6;
-		gap: 7px;
-	}
-	.legend i {
-		border-radius: 3px;
-		width: 9px;
-		height: 9px;
-	}
-	i {
-		background: #b59aff;
-	}
-	i + i {
-		background: #69e4d3;
-	}
-	.legend i + i {
-		margin-left: 10px;
-	}
-	.custom,
-	.warning {
-		margin-top: 0.5rem;
-		color: #fbe0a1;
-	}
-	.custom:hover,
-	.caveat:hover {
-		color: white;
+	button:hover {
 		text-decoration: underline;
 	}
-	.empty {
-		margin-top: 18px;
-		max-width: 72%;
+	.hint {
+		line-height: 1.5;
 	}
-	.empty b {
-		font-size: 1.0625rem;
-		font-weight: 650;
+	.status {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px 16px;
 	}
-	.empty p {
-		color: #d9d8f0;
-		font-size: 0.9375rem;
-		margin: 6px 0;
-		text-wrap: pretty;
+	.prelim {
+		color: #ffe1ac;
+		font-size: 13px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: #ffda8966;
+		text-underline-offset: 3px;
 	}
-	.empty button {
-		color: #281b49;
-		background: #cebbff;
-		margin-top: 8px;
-		padding: 8px 14px;
-		border-radius: 9px;
-		font-size: 0.875rem;
-		font-weight: 650;
+	.heading :global(button[data-state='on']) {
+		background: #675790;
+		color: white;
 	}
-	.empty button:hover {
-		background: #e0d6ff;
-	}
-	.caveat {
-		display: none;
-		width: 100%;
-		font-size: 0.75rem;
-		color: #ddd8fc;
-		text-align: left;
-		margin: 8px 0 -3px;
-		min-height: 22px;
-	}
-	.caveat span {
-		margin-right: auto;
-	}
-	.caveat :global(svg) {
-		flex: none;
-	}
-	@media (max-height: 850px) and (min-width: 761px) {
-		.net {
-			padding: 18px;
+	@container summary (max-width:735px) {
+		.status {
+			max-width: 80%;
 		}
-		.metrics {
-			margin: 14px 0;
-		}
-		strong {
-			font-size: min(2.4375rem, 22cqi);
+		.feature img {
+			width: 19%;
 		}
 	}
-	@container estimate (max-width: 570px) {
-		.net {
-			padding: 17px;
-		}
-		.metrics {
-			gap: 14px;
-			width: 81%;
-			font-size: 0.875rem;
-		}
-		.coinpet {
-			right: 5px;
-			max-width: 20%;
-		}
-	}
-	@container estimate (max-width: 485px) {
-		.net {
-			padding: 14px 16px 11px;
-			border-radius: 14px;
-		}
-		.head {
-			gap: 6px 14px;
-			padding-right: 47px;
-		}
-		h2 {
-			font-size: 1.0625rem;
-		}
-		.rate {
-			font-size: 0.8125rem;
-		}
-		.coinpet {
-			height: 74px;
-			width: 57px;
-			top: -11px;
-			right: 7px;
-		}
-		.metrics {
-			margin: 13px 0 9px;
-			width: 100%;
-			font-size: 0.8125rem;
-			gap: 13px;
-		}
-		strong {
-			font-size: min(1.9375rem, 21.5cqi);
-			margin: 2px 0 7px;
-		}
-		strong.long {
-			font-size: min(1.9375rem, 18.5cqi);
-		}
-		.legend {
-			font-size: 0.75rem;
-		}
-		.meter {
-			height: 6px;
-		}
-		.empty {
+	@container summary (max-width:530px) {
+		.status {
 			max-width: 100%;
 		}
-		.empty p {
-			font-size: 0.875rem;
+		.totals {
+			flex-wrap: wrap;
+		}
+		.feature img {
+			display: none;
 		}
 	}
-	@container estimate (max-width: 340px) {
-		.coinpet {
-			width: 38px;
-			right: 3px;
-			top: -15px;
+	.equation {
+		display: flex;
+		align-items: center;
+		padding: 16px 0;
+	}
+	.equation div {
+		flex: 1 1 0;
+		text-align: center;
+		min-width: 0;
+	}
+	.equation div + div {
+		border-left: 1px solid var(--line);
+	}
+	.equation span {
+		display: block;
+		color: var(--soft);
+		font-size: 13px;
+	}
+	.equation b {
+		font-size: 17px;
+		display: block;
+		margin-top: 2px;
+	}
+	@container summary (max-width:625px) {
+		.feature {
+			padding: 14px 17px;
 		}
-		.head {
-			gap: 5px 8px;
-			padding-right: 28px;
+		.feature img {
+			width: 21%;
+			right: 0;
+			bottom: 1%;
 		}
-		.net {
-			padding-inline: 12px;
+		.totals {
+			gap: 24px;
 		}
-		.metrics {
-			gap: 6px;
-			font-size: 0.75rem;
-		}
-		.rate {
-			font-size: 0.75rem;
-			gap: 2px;
-		}
-		.caveat {
-			gap: 4px;
+		.totals span,
+		.hint {
+			font-size: 13px;
 		}
 	}
-	@media (max-width: 760px) {
-		.results {
-			order: -1;
+	@container summary (max-width:505px) {
+		.heading {
+			font-size: 14px;
+			flex-wrap: wrap;
 		}
-		.caveat {
-			display: flex;
+		.feature img {
+			display: none;
+		}
+
+		.totals {
+			margin: 12px 0;
+			justify-content: space-between;
+			gap: 12px;
+			flex-wrap: wrap;
+		}
+		.totals span {
+			font-size: 12px;
+		}
+		.totals strong {
+			font-size: 26px;
+		}
+		.totals strong.potential {
+			font-size: 23px;
+		}
+		.equation b {
+			font-size: 14px;
+		}
+		.equation span {
+			font-size: 11px;
+		}
+		.hint {
+			font-size: 12px;
+		}
+	}
+	@container summary (max-width:329px) {
+		.feature {
+			padding: 12px;
+		}
+
+		.equation {
+			flex-wrap: wrap;
+			row-gap: 10px;
+		}
+		.equation:has(:nth-child(4)) div {
+			flex-basis: 50%;
+		}
+		.equation:has(:nth-child(4)) div:nth-child(3) {
+			border-left: 0;
 		}
 	}
 </style>

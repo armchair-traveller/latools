@@ -143,6 +143,27 @@ function resolvePrice(itemId, expectedKind, snapshotPrices, overrides, allowOver
 }
 
 /**
+ * Payment for one upgrade that matches the after-fee proceeds from selling
+ * its ingredients. Bound inputs have no auction price.
+ * @param {DungeonEarningsServiceStrategyRow} service
+ * @param {DungeonEarningsRewardRow[]} rewards
+ */
+export function quoteToMatchAuction(service, rewards) {
+	let quote = service.providerElyCostPerServiceEly;
+	let hasSale = false;
+	for (const input of service.inputs) {
+		const reward = rewards.find((row) => row.itemId === input.itemId);
+		if (!reward || reward.route === 'pending') return null;
+		if (reward.route !== 'market') continue;
+		if (reward.unitPriceEly === null) return null;
+		const net = reward.unitPriceEly * (1 - MARKET_SELLING_FEE_RATE) - reward.conversionCostPerUnitEly;
+		quote += net * input.quantityPerService;
+		hasSale = true;
+	}
+	return hasSale && quote >= 0 && quote <= MAX_SAFE_MAGNITUDE ? quote : null;
+}
+
+/**
  * @param {number | null} quantity
  * @param {number | null} unitPriceEly
  * @param {number} conversionCostPerUnitEly
@@ -361,7 +382,8 @@ export function calculateDungeonEarnings(input) {
 		difficulty,
 		clearTimeSeconds,
 		selectedBuffIds = [],
-		priceOverrides = {}
+		priceOverrides = {},
+		yieldOverrides = {}
 	} = input;
 
 	assertPositive(clearTimeSeconds, 'clearTimeSeconds');
@@ -415,7 +437,10 @@ export function calculateDungeonEarnings(input) {
 		/** @type {string[]} */
 		const rowMissingMechanics = [];
 		let baseExpectedPerClear = null;
-		if (reward.yield.status === 'known') {
+		if (Object.hasOwn(yieldOverrides, item.id)) {
+			baseExpectedPerClear = yieldOverrides[item.id];
+			assertNonNegative(baseExpectedPerClear, `Custom yield for ${item.id}`);
+		} else if (reward.yield.status === 'known') {
 			assertNonNegative(
 				reward.yield.expectedPerClear,
 				`Expected yield for ${dungeonId} ${difficulty} ${item.id}`
@@ -653,7 +678,12 @@ export function calculateDungeonEarnings(input) {
 			`Market conversion cost per unit for ${item.id}`
 		);
 		const priceItemId = item.marketPriceItemId ?? item.id;
+		// Quotes and overrides are for the entire listed coupon. Allocate its value
+		// across contributing materials before valuing either sales strategy.
 		const price = resolvePrice(priceItemId, 'market', snapshotPrices, priceOverrides);
+		const lotSize = item.marketLotSize ?? 1;
+		assertPositive(lotSize, `Market lot size for ${item.id}`);
+		if (price.unitPriceEly !== null) price.unitPriceEly /= lotSize;
 		const priceIsRelevant =
 			draftCommon.effectiveExpectedPerClear === null || draftCommon.effectiveExpectedPerClear > 0;
 		if (priceIsRelevant && price.unitPriceEly === null) {

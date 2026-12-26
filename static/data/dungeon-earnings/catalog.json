@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 1,
 	"id": "dungeon-earnings-v1",
-	"updatedAt": "2026-08-07",
+	"updatedAt": "2026-12-26",
 	"market": {
 		"id": "papayaplay-na",
 		"label": "Global",
@@ -11,249 +11,150 @@
 	},
 	"d5MaterialBonusRate": 0.05,
 	"sources": [
-		{
-			"id": "latale-info-pleroma",
-			"kind": "dungeon-guide",
-			"title": "LaTale Info — Pleroma",
-			"url": "https://latale.info/70",
-			"accessedAt": "2026-08-07",
-			"note": "Requirement, reward categories, difficulty coverage, and local banner source."
-		},
-		{
-			"id": "latale-info-emeraldia",
-			"kind": "dungeon-guide",
-			"title": "LaTale Info — Emeraldia",
-			"url": "https://latale.info/73",
-			"accessedAt": "2026-08-07",
-			"note": "Requirement, reward categories, difficulty coverage, and local banner source."
-		},
-		{
-			"id": "latale-info-wings-of-icarus",
-			"kind": "dungeon-guide",
-			"title": "LaTale Info — Wings of Icarus",
-			"url": "https://latale.info/71",
-			"accessedAt": "2026-08-07",
-			"note": "Requirement, reward categories, difficulty coverage, and local banner source."
-		},
-		{
-			"id": "latale-info-rikimo-pelke",
-			"kind": "dungeon-guide",
-			"title": "LaTale Info — Rikimo Pelke",
-			"url": "https://latale.info/93",
-			"accessedAt": "2026-08-07",
-			"note": "Requirement, reward categories, difficulty coverage, and local banner source. The stable internal ID remains likimo-pelke."
-		},
-		{
-			"id": "latale-wiki-pleroma-upgrades",
-			"kind": "dungeon-guide",
-			"title": "Ramu Wiki — Pleroma item terminology",
-			"url": "https://latale.wiki/items/mugi-myeolmang",
-			"accessedAt": "2026-08-07",
-			"note": "Material and ascension-stone names only. Its Korean upgrade quantities are nerfed and are not used for the Global calculator."
-		},
-		{
-			"id": "ltgear-global-pleroma-upgrades",
-			"kind": "dungeon-guide",
-			"title": "LaTale Gear Toolkit — Global Pleroma upgrades",
-			"url": "https://ltgear.vercel.app/upgrade",
-			"accessedAt": "2026-08-07",
-			"note": "Global 0→6 steps total 3,839 primary material and 600m Ely. The Ascended step corresponding to 6→7 costs 999 primary material, 999 Demiurge Ascension Stones, and 2b Ely."
-		},
-		{
-			"id": "latale-wiki-emeraldia-upgrades",
-			"kind": "dungeon-guide",
-			"title": "Ramu Wiki — Emeraldia equipment upgrades",
-			"url": "https://latale.wiki/items/angyeong-emeraldia-gyeolhap",
-			"accessedAt": "2026-08-07",
-			"note": "Material names, quantities, ascension-stone input, and provider Ely costs."
-		},
-		{
-			"id": "latale-wiki-icarus-upgrades",
-			"kind": "dungeon-guide",
-			"title": "Ramu Wiki — Icarus and Grendel equipment upgrades",
-			"url": "https://latale.wiki/items/tugu-geurendel-chowol",
-			"accessedAt": "2026-08-07",
-			"note": "Transferable Grendel 6→7 material, stone, and provider Ely inputs."
-		},
-		{
-			"id": "latale-wiki-rikimo-upgrades",
-			"kind": "dungeon-guide",
-			"title": "Ramu Wiki — Rikimo and Belial equipment upgrades",
-			"url": "https://latale.wiki/items/gwigeoli-belrial-chowol",
-			"accessedAt": "2026-08-07",
-			"note": "Transferable Belial 6→7 material, stone, and provider Ely inputs."
-		},
-		{
-			"id": "latale-wiki-combat-buffs",
-			"kind": "buff-guide",
-			"title": "Ramu Wiki — Combat buff items",
-			"url": "https://latale.wiki/buff-items?tab=combat",
-			"accessedAt": "2026-08-07",
-			"note": "Buff effects, durations, acquisition routes, conflicts, and locally copied icons."
-		},
-		{
-			"id": "latale-wiki-shining-storm",
-			"kind": "buff-guide",
-			"title": "Ramu Wiki — Shining Storm Potion (60 min)",
-			"url": "https://latale.wiki/items/bitnaneun-pokpung-posyeon-60bun",
-			"accessedAt": "2026-08-07",
-			"note": "Exact 60-minute item variant and local icon source."
-		},
+		{ "id": "global-2026-12-24", "kind": "dungeon-guide", "title": "LaTale Global · Shining update", "url": "https://latale.papayaplay.com/latale.do?postid=6605&tp=news.view", "accessedAt": "2026-12-26", "note": "Global build 2026-12-24_751619c7a829_3. ITEM_3, ITEM_UPGRADE, ITEM_SEAL, NPC_EVENT_DETAIL, INDUN and reward tables. Drop averages are estimates." },
+		{ "id": "latale-info-pleroma", "kind": "dungeon-guide", "title": "LaTale Info — Pleroma", "url": "https://latale.info/70", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage." },
+		{ "id": "latale-info-emeraldia", "kind": "dungeon-guide", "title": "LaTale Info — Emeraldia", "url": "https://latale.info/73", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage." },
+		{ "id": "latale-info-wings-of-icarus", "kind": "dungeon-guide", "title": "LaTale Info — Wings of Icarus", "url": "https://latale.info/71", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage." },
+		{ "id": "latale-info-rikimo-pelke", "kind": "dungeon-guide", "title": "LaTale Info — Rikimo Pelke", "url": "https://latale.info/93", "accessedAt": "2026-08-07", "note": "Requirement, reward categories, and difficulty coverage. The stable internal ID remains likimo-pelke." },
+		{ "id": "latale-wiki-combat-buffs", "kind": "buff-guide", "title": "Ramu Wiki — Combat buff items", "url": "https://latale.wiki/buff-items?tab=combat", "accessedAt": "2026-08-07", "note": "Buff effects, durations, acquisition routes, conflicts, and locally copied icons." },
+		{ "id": "latale-wiki-shining-storm", "kind": "buff-guide", "title": "Ramu Wiki — Shining Storm Potion (60 min)", "url": "https://latale.wiki/items/bitnaneun-pokpung-posyeon-60bun", "accessedAt": "2026-08-07", "note": "Exact 60-minute item variant and local icon source." },
 		{
 			"id": "maintainer-confirmed-rewards",
 			"kind": "maintainer-input",
 			"title": "Maintainer-confirmed capped reward model",
 			"url": null,
 			"accessedAt": "2026-08-07",
-			"note": "Yields assume capped item-drop rate. The calculator does not model item-drop rate; players are assumed to reach cap with or without selected buffs. D4 is 115 average raw plus three decomposed bases (118 of each material). Pleroma/Emeraldia D5 adds six bases (121 each). Icarus/Rikimo D5 also includes one decomposed bonus base plus a random 7–15-material bag, yielding 127.5 expected of each type. Every D5 also gives three tradable advanced coupons and 21 dungeon stones."
+			"note": "Yields assume capped item-drop rate. The calculator does not model item-drop rate; players are assumed to reach cap with or without selected buffs. D4 is 115 average raw plus three decomposed bases (118 of each material). Pleroma/Emeraldia D5 adds six bases (121 each). Icarus/Rikimo D5 also includes one decomposed bonus base plus a random 7–15-material bag, yielding 127.5 expected of each type. Each of these four at D5 also gives three tradable advanced coupons and 21 dungeon stones."
 		},
-		{
-			"id": "maintainer-confirmed-services",
-			"kind": "maintainer-input",
-			"title": "Maintainer-confirmed service assumptions",
-			"url": null,
-			"accessedAt": "2026-08-07",
-			"note": "Customers supply the equipment and Seal Locks. Pleroma services require both main material types simultaneously at the listed quantity for each. Initial lock counts are 40 for +6 and 50 for +7; 60m Ely per lock is informational and never deducted from provider proceeds. Icarus/Rikimo customer prices remain provisional."
-		},
-		{
-			"id": "maintainer-confirmed-buffs",
-			"kind": "maintainer-input",
-			"title": "Maintainer-confirmed buff scope and durations",
-			"url": null,
-			"accessedAt": "2026-08-07",
-			"note": "Combat and Utility Elixirs are always used together as Flasks. Sweet Mutant is omitted because it has no modeled Ely cost and is used regardless. Premium Syrup lasts two hours; Advanced Premium lasts one hour and can be made from two Premium Syrups. Guild foods and Hero's Defense Nostrum are excluded."
-		}
+		{ "id": "maintainer-confirmed-services", "kind": "maintainer-input", "title": "Maintainer-confirmed service assumptions", "url": null, "accessedAt": "2026-08-07", "note": "Customers supply equipment and Seal Locks. Locks are not part of provider costs. Icarus and Rikimo service prices are provisional." },
+		{ "id": "maintainer-confirmed-buffs", "kind": "maintainer-input", "title": "Maintainer-confirmed buff scope and durations", "url": null, "accessedAt": "2026-08-07", "note": "Combat and Utility Elixirs are always used together as Flasks. Sweet Mutant is omitted because it has no modeled Ely cost and is used regardless. Premium Syrup lasts two hours; Advanced Premium lasts one hour and can be made from two Premium Syrups. Guild foods and Hero's Defense Nostrum are excluded." }
 	],
 	"rewardItems": [
-		{ "id": "pleroma-incomplete-demigod-torn-wing", "name": "Incomplete Demigod's Torn Wing", "route": "service", "icon": null, "sourceIds": ["latale-wiki-pleroma-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "pleroma-incomplete-demigod-horn", "name": "Incomplete Demigod's Horn", "route": "service", "icon": null, "sourceIds": ["latale-wiki-pleroma-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "pleroma-advanced-equipment-coupon", "name": "Advanced Pleroma Equipment Coupon", "route": "market", "icon": null, "sourceIds": ["latale-info-pleroma", "maintainer-confirmed-rewards"] },
-		{ "id": "demiurge-ascension-stone", "name": "Demiurge's Ascension Stone", "route": "service", "icon": null, "sourceIds": ["latale-wiki-pleroma-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "emeraldia-dorothea-emerald-bow", "name": "Dorothea's Emerald Bow", "route": "service", "icon": null, "sourceIds": ["latale-wiki-emeraldia-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "emeraldia-dorothea-red-shoes", "name": "Dorothea's Red Shoes", "route": "service", "icon": null, "sourceIds": ["latale-wiki-emeraldia-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "emeraldia-advanced-equipment-coupon", "name": "Advanced Emeraldia Equipment Coupon", "route": "market", "icon": null, "sourceIds": ["latale-info-emeraldia", "maintainer-confirmed-rewards"] },
-		{ "id": "dorothea-ascension-stone", "name": "Dorothea's Ascension Stone", "route": "service", "icon": null, "sourceIds": ["latale-wiki-emeraldia-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "icarus-demon-realm-lords-gluttony", "name": "Demon Realm Lord's Gluttony", "route": "market", "marketPriceItemId": "wings-of-icarus-main-material", "marketConversionCostPerUnitEly": 50000, "icon": null, "sourceIds": ["latale-wiki-icarus-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "icarus-demon-realm-lords-pride", "name": "Demon Realm Lord's Pride", "route": "market", "marketPriceItemId": "wings-of-icarus-main-material", "marketConversionCostPerUnitEly": 50000, "icon": null, "sourceIds": ["latale-wiki-icarus-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "wings-of-icarus-advanced-equipment-coupon", "name": "Advanced Wings of Icarus Equipment Coupon", "route": "market", "icon": null, "sourceIds": ["latale-info-wings-of-icarus", "maintainer-confirmed-rewards"] },
-		{ "id": "grendel-ascension-stone", "name": "Grendel's Ascension Stone", "route": "service", "icon": null, "sourceIds": ["latale-wiki-icarus-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "rikimo-belials-brooch", "name": "Belial's Brooch", "route": "market", "marketPriceItemId": "rikimo-pelke-main-material", "marketConversionCostPerUnitEly": 50000, "icon": null, "sourceIds": ["latale-wiki-rikimo-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "rikimo-belials-heart-sticker", "name": "Belial's Heart Sticker", "route": "market", "marketPriceItemId": "rikimo-pelke-main-material", "marketConversionCostPerUnitEly": 50000, "icon": null, "sourceIds": ["latale-wiki-rikimo-upgrades", "maintainer-confirmed-rewards"] },
-		{ "id": "likimo-pelke-advanced-equipment-coupon", "name": "Advanced Rikimo Pelke Equipment Coupon", "route": "market", "icon": null, "sourceIds": ["latale-info-rikimo-pelke", "maintainer-confirmed-rewards"] },
-		{ "id": "belial-ascension-stone", "name": "Belial's Ascension Stone", "route": "service", "icon": null, "sourceIds": ["latale-wiki-rikimo-upgrades", "maintainer-confirmed-rewards"] }
+		{ "id": "pleroma-incomplete-demigod-torn-wing", "name": "Torn Wing of the Incomplete Demon God", "route": "service", "icon": "/enhancement-calculator/materials/190148890.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148890 },
+		{ "id": "pleroma-incomplete-demigod-horn", "name": "Horn of the Incomplete Demon God", "route": "service", "icon": "/enhancement-calculator/materials/190148891.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148891 },
+		{ "id": "pleroma-advanced-equipment-coupon", "name": "Advanced Pleroma Equipment Coupon", "route": "market", "icon": "/images/dungeon-earnings/rewards/190148908.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148908 },
+		{ "id": "demiurge-ascension-stone", "name": "Demiurge Stone of Ascension", "route": "service", "icon": "/enhancement-calculator/materials/190148894.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190148894 },
+		{ "id": "emeraldia-dorothea-emerald-bow", "name": "Dorothea's Emerald Bow", "route": "service", "icon": "/enhancement-calculator/materials/190149189.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149189 },
+		{ "id": "emeraldia-dorothea-red-shoes", "name": "Dorothea's Red Shoes", "route": "service", "icon": "/enhancement-calculator/materials/190149190.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149190 },
+		{ "id": "emeraldia-advanced-equipment-coupon", "name": "Advanced Emeraldia Equipment Coupon", "route": "market", "icon": "/images/dungeon-earnings/rewards/190149196.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149196 },
+		{ "id": "dorothea-ascension-stone", "name": "Dorothea Ascension Stone", "route": "service", "icon": "/enhancement-calculator/materials/190149194.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149194 },
+		{ "id": "icarus-demon-realm-lords-gluttony", "name": "Demon Lord Gluttony", "route": "market", "marketPriceItemId": "wings-of-icarus-material-coupon", "marketConversionCostPerUnitEly": 50000, "icon": "/enhancement-calculator/materials/190149403.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149403, "marketLotSize": 2000 },
+		{ "id": "icarus-demon-realm-lords-pride", "name": "Demon Lord Pride", "route": "market", "marketPriceItemId": "wings-of-icarus-material-coupon", "marketConversionCostPerUnitEly": 50000, "icon": "/enhancement-calculator/materials/190149404.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149404, "marketLotSize": 2000 },
+		{ "id": "wings-of-icarus-advanced-equipment-coupon", "name": "Advanced Wings of Icarus Equipment Coupon", "route": "market", "icon": "/images/dungeon-earnings/rewards/190149410.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149410 },
+		{ "id": "grendel-ascension-stone", "name": "Grendel Ascension Stone", "route": "service", "icon": "/enhancement-calculator/materials/190149408.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149408 },
+		{ "id": "rikimo-belials-brooch", "name": "Belial's Brooch", "route": "market", "marketPriceItemId": "rikimo-pelke-material-coupon", "marketConversionCostPerUnitEly": 50000, "icon": "/enhancement-calculator/materials/190149591.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149591, "marketLotSize": 2000 },
+		{ "id": "rikimo-belials-heart-sticker", "name": "Belial's Heart Sticker", "route": "market", "marketPriceItemId": "rikimo-pelke-material-coupon", "marketConversionCostPerUnitEly": 50000, "icon": "/enhancement-calculator/materials/190149592.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149592, "marketLotSize": 2000 },
+		{ "id": "likimo-pelke-advanced-equipment-coupon", "name": "Advanced Rikimo Pelke Equipment Coupon", "route": "market", "icon": "/images/dungeon-earnings/rewards/190149597.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149597 },
+		{ "id": "belial-ascension-stone", "name": "Belial Stone of Ascension", "route": "service", "icon": "/enhancement-calculator/materials/190149598.png", "sourceIds": ["global-2026-12-24", "maintainer-confirmed-rewards"], "gameItemId": 190149598 },
+		{ "id": "nova-stigmata", "name": "Stigmata of the Despairing Demon God", "gameItemId": 190149769, "route": "market", "icon": "/enhancement-calculator/materials/190149769.png", "sourceIds": ["global-2026-12-24"], "marketPriceItemId": "amaranth-nova-material-coupon", "marketLotSize": 2000, "marketConversionCostPerUnitEly": 50000 },
+		{ "id": "nova-ashen-butterfly", "name": "Ashen Butterfly of the Despairing Demon God", "gameItemId": 190149770, "route": "market", "icon": "/enhancement-calculator/materials/190149770.png", "sourceIds": ["global-2026-12-24"], "marketPriceItemId": "amaranth-nova-material-coupon", "marketLotSize": 2000, "marketConversionCostPerUnitEly": 50000 },
+		{ "id": "amaranth-nova-advanced-equipment-coupon", "name": "Advanced Amaranth Nova Equipment Exchange Coupon", "gameItemId": 190149779, "route": "market", "icon": "/images/dungeon-earnings/rewards/190149779.png", "sourceIds": ["global-2026-12-24"] },
+		{ "id": "kaulini-ascension-stone", "name": "Kaulini's Stone of Ascension", "gameItemId": 190149773, "route": "service", "icon": "/enhancement-calculator/materials/190149773.png", "sourceIds": ["global-2026-12-24"] }
 	],
 	"serviceRecipes": [
-		{
-			"id": "pleroma-6-to-7", "name": "Pleroma 6→7", "inputs": [
-				{ "itemId": "pleroma-incomplete-demigod-torn-wing", "quantity": 999 },
-				{ "itemId": "pleroma-incomplete-demigod-horn", "quantity": 999 },
-				{ "itemId": "demiurge-ascension-stone", "quantity": 999 }
-			], "providerElyCostEly": 2000000000, "customerPriceItemId": "pleroma-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true,
-			"sourceIds": ["ltgear-global-pleroma-upgrades", "maintainer-confirmed-services"], "note": "Global Ascended step. Both main materials are required at once. Customer supplies equipment and estimated 50 Seal Locks; locks are not provider costs.", "status": "confirmed"
-		},
-		{
-			"id": "pleroma-0-to-6", "name": "Pleroma 0→6", "inputs": [
-				{ "itemId": "pleroma-incomplete-demigod-torn-wing", "quantity": 3839 },
-				{ "itemId": "pleroma-incomplete-demigod-horn", "quantity": 3839 }
-			], "providerElyCostEly": 600000000, "customerPriceItemId": "pleroma-0-to-6", "customerSuppliedSealLocks": 40, "customerSuppliedEquipment": true,
-			"sourceIds": ["ltgear-global-pleroma-upgrades", "maintainer-confirmed-services"], "note": "Global cumulative six-step route. Both main materials are required at once. Customer supplies equipment and estimated 40 Seal Locks; locks are not provider costs.", "status": "confirmed"
-		},
-		{
-			"id": "emeraldia-0-to-6", "name": "Emeraldia 0→6", "inputs": [
-				{ "itemId": "emeraldia-dorothea-emerald-bow", "quantity": 3839 },
-				{ "itemId": "emeraldia-dorothea-red-shoes", "quantity": 3839 }
-			], "providerElyCostEly": 600000000, "customerPriceItemId": "emeraldia-0-to-6", "customerSuppliedSealLocks": 40, "customerSuppliedEquipment": true,
-			"sourceIds": ["latale-wiki-emeraldia-upgrades", "maintainer-confirmed-services"], "note": "Customer supplies equipment and estimated 40 Seal Locks; locks are not provider costs.", "status": "confirmed"
-		},
-		{
-			"id": "emeraldia-6-to-7", "name": "Emeraldia 6→7", "inputs": [
-				{ "itemId": "emeraldia-dorothea-emerald-bow", "quantity": 999 },
-				{ "itemId": "emeraldia-dorothea-red-shoes", "quantity": 999 },
-				{ "itemId": "dorothea-ascension-stone", "quantity": 500 }
-			], "providerElyCostEly": 2000000000, "customerPriceItemId": "emeraldia-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true,
-			"sourceIds": ["latale-wiki-emeraldia-upgrades", "maintainer-confirmed-services"], "note": "Customer supplies equipment and estimated 50 Seal Locks; locks are not provider costs.", "status": "confirmed"
-		},
-		{
-			"id": "wings-of-icarus-6-to-7", "name": "Wings of Icarus 6→7", "inputs": [
-				{ "itemId": "icarus-demon-realm-lords-gluttony", "quantity": 1300 },
-				{ "itemId": "icarus-demon-realm-lords-pride", "quantity": 1300 },
-				{ "itemId": "grendel-ascension-stone", "quantity": 500 }
-			], "providerElyCostEly": 2000000000, "customerPriceItemId": "wings-of-icarus-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true,
-			"sourceIds": ["latale-wiki-icarus-upgrades", "maintainer-confirmed-services"], "note": "20b customer price and 50-lock requirement are provisional. Customer supplies both equipment and locks.", "status": "provisional"
-		},
-		{
-			"id": "likimo-pelke-6-to-7", "name": "Rikimo Pelke 6→7", "inputs": [
-				{ "itemId": "rikimo-belials-brooch", "quantity": 1300 },
-				{ "itemId": "rikimo-belials-heart-sticker", "quantity": 1300 },
-				{ "itemId": "belial-ascension-stone", "quantity": 500 }
-			], "providerElyCostEly": 2000000000, "customerPriceItemId": "likimo-pelke-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true,
-			"sourceIds": ["latale-wiki-rikimo-upgrades", "maintainer-confirmed-services"], "note": "30b customer price and 50-lock requirement are provisional. Customer supplies both equipment and locks.", "status": "provisional"
-		}
+		{ "id": "pleroma-6-to-7", "name": "Pleroma 6→7", "inputs": [{"itemId": "pleroma-incomplete-demigod-torn-wing", "quantity": 100}, {"itemId": "pleroma-incomplete-demigod-horn", "quantity": 100}, {"itemId": "demiurge-ascension-stone", "quantity": 50}], "providerElyCostEly": 200000000, "customerPriceItemId": "pleroma-6-to-7", "customerSuppliedSealLocks": 10, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Standard Pleroma weapons. Annihilation of Praise uses only 10 of each main material for ascension.", "status": "confirmed" },
+		{ "id": "pleroma-0-to-6", "name": "Pleroma 0→6", "inputs": [{"itemId": "pleroma-incomplete-demigod-torn-wing", "quantity": 60}, {"itemId": "pleroma-incomplete-demigod-horn", "quantity": 60}], "providerElyCostEly": 0, "customerPriceItemId": "pleroma-0-to-6", "customerSuppliedSealLocks": 10, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Six upgrades, each requiring 10 wings and 10 horns.", "status": "confirmed" },
+		{ "id": "emeraldia-0-to-6", "name": "Emeraldia 0→6", "inputs": [{"itemId": "emeraldia-dorothea-emerald-bow", "quantity": 3839}, {"itemId": "emeraldia-dorothea-red-shoes", "quantity": 3839}], "providerElyCostEly": 600000000, "customerPriceItemId": "emeraldia-0-to-6", "customerSuppliedSealLocks": 5, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer supplies the equipment and locks.", "status": "confirmed" },
+		{ "id": "emeraldia-6-to-7", "name": "Emeraldia 6→7", "inputs": [{"itemId": "emeraldia-dorothea-emerald-bow", "quantity": 999}, {"itemId": "emeraldia-dorothea-red-shoes", "quantity": 999}, {"itemId": "dorothea-ascension-stone", "quantity": 500}], "providerElyCostEly": 2000000000, "customerPriceItemId": "emeraldia-6-to-7", "customerSuppliedSealLocks": 10, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer supplies the equipment and locks.", "status": "confirmed" },
+		{ "id": "wings-of-icarus-6-to-7", "name": "Wings of Icarus 6→7", "inputs": [{"itemId": "icarus-demon-realm-lords-gluttony", "quantity": 1300}, {"itemId": "icarus-demon-realm-lords-pride", "quantity": 1300}, {"itemId": "grendel-ascension-stone", "quantity": 500}], "providerElyCostEly": 2000000000, "customerPriceItemId": "wings-of-icarus-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer payment is provisional. The customer supplies equipment and locks.", "status": "provisional" },
+		{ "id": "likimo-pelke-6-to-7", "name": "Rikimo Pelke 6→7", "inputs": [{"itemId": "rikimo-belials-brooch", "quantity": 1300}, {"itemId": "rikimo-belials-heart-sticker", "quantity": 1300}, {"itemId": "belial-ascension-stone", "quantity": 500}], "providerElyCostEly": 2000000000, "customerPriceItemId": "likimo-pelke-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24", "maintainer-confirmed-services"], "note": "Customer payment is provisional. The customer supplies equipment and locks.", "status": "provisional" },
+		{ "id": "amaranth-nova-6-to-7", "name": "Kaulini 6→7", "inputs": [{"itemId": "nova-stigmata", "quantity": 1700}, {"itemId": "nova-ashen-butterfly", "quantity": 1700}, {"itemId": "kaulini-ascension-stone", "quantity": 999}], "providerElyCostEly": 2000000000, "customerPriceItemId": "amaranth-nova-6-to-7", "customerSuppliedSealLocks": 50, "customerSuppliedEquipment": true, "sourceIds": ["global-2026-12-24"], "note": "Sealable Kaulini weapons only. The customer supplies equipment and locks.", "status": "confirmed" }
 	],
 	"costItems": [],
 	"dungeons": [
 		{
-			"id": "pleroma", "name": "Pleroma", "requirement": { "kind": "ascension", "value": 8000, "label": "Ascension 8000" },
-			"image": "/images/dungeon-earnings/dungeons/pleroma.jpg", "sourceIds": ["latale-info-pleroma", "maintainer-confirmed-rewards"],
+			"id": "pleroma",
+			"name": "Pleroma",
+			"requirement": { "kind": "ascension", "value": 8000, "label": "Ascension 8000" },
+			"image": "/images/dungeon-earnings/dungeons/pleroma.jpg",
+			"sourceIds": ["global-2026-12-24", "latale-info-pleroma", "maintainer-confirmed-rewards"],
 			"difficulties": {
-				"D4": { "serviceStrategyIds": ["pleroma-6-to-7", "pleroma-0-to-6"], "rewards": [
-					{ "itemId": "pleroma-incomplete-demigod-torn-wing", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "pleroma-incomplete-demigod-horn", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false }
-				] },
-				"D5": { "serviceStrategyIds": ["pleroma-6-to-7", "pleroma-0-to-6"], "rewards": [
-					{ "itemId": "pleroma-incomplete-demigod-torn-wing", "yield": { "status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "pleroma-incomplete-demigod-horn", "yield": { "status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "pleroma-advanced-equipment-coupon", "yield": { "status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward." }, "d5BonusEligible": false },
-					{ "itemId": "demiurge-ascension-stone", "yield": { "status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward." }, "d5BonusEligible": false }
-				] }
+				"D4": { "serviceStrategyIds": ["pleroma-0-to-6"], "rewards": [{"itemId": "pleroma-incomplete-demigod-torn-wing", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}, {"itemId": "pleroma-incomplete-demigod-horn", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}] },
+				"D5": {
+					"serviceStrategyIds": ["pleroma-6-to-7", "pleroma-0-to-6"],
+					"rewards": [
+						{ "itemId": "pleroma-incomplete-demigod-torn-wing", "yield": {"status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases."}, "d5BonusEligible": false },
+						{ "itemId": "pleroma-incomplete-demigod-horn", "yield": {"status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases."}, "d5BonusEligible": false },
+						{ "itemId": "pleroma-advanced-equipment-coupon", "yield": {"status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward."}, "d5BonusEligible": false },
+						{ "itemId": "demiurge-ascension-stone", "yield": {"status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward."}, "d5BonusEligible": false }
+					]
+				}
 			}
 		},
 		{
-			"id": "emeraldia", "name": "Emeraldia", "requirement": { "kind": "ascension", "value": 9000, "label": "Ascension 9000" },
-			"image": "/images/dungeon-earnings/dungeons/emeraldia.jpg", "sourceIds": ["latale-info-emeraldia", "maintainer-confirmed-rewards"],
+			"id": "emeraldia",
+			"name": "Emeraldia",
+			"requirement": { "kind": "ascension", "value": 9000, "label": "Ascension 9000" },
+			"image": "/images/dungeon-earnings/dungeons/emeraldia.jpg",
+			"sourceIds": ["global-2026-12-24", "latale-info-emeraldia", "maintainer-confirmed-rewards"],
 			"difficulties": {
-				"D4": { "serviceStrategyIds": ["emeraldia-6-to-7", "emeraldia-0-to-6"], "rewards": [
-					{ "itemId": "emeraldia-dorothea-emerald-bow", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "emeraldia-dorothea-red-shoes", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false }
-				] },
-				"D5": { "serviceStrategyIds": ["emeraldia-6-to-7", "emeraldia-0-to-6"], "rewards": [
-					{ "itemId": "emeraldia-dorothea-emerald-bow", "yield": { "status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "emeraldia-dorothea-red-shoes", "yield": { "status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "emeraldia-advanced-equipment-coupon", "yield": { "status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward." }, "d5BonusEligible": false },
-					{ "itemId": "dorothea-ascension-stone", "yield": { "status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward." }, "d5BonusEligible": false }
-				] }
+				"D4": { "serviceStrategyIds": ["emeraldia-0-to-6"], "rewards": [{"itemId": "emeraldia-dorothea-emerald-bow", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}, {"itemId": "emeraldia-dorothea-red-shoes", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}] },
+				"D5": {
+					"serviceStrategyIds": ["emeraldia-6-to-7", "emeraldia-0-to-6"],
+					"rewards": [
+						{ "itemId": "emeraldia-dorothea-emerald-bow", "yield": {"status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases."}, "d5BonusEligible": false },
+						{ "itemId": "emeraldia-dorothea-red-shoes", "yield": {"status": "known", "expectedPerClear": 121, "note": "Capped 115 midpoint plus six decomposed bases."}, "d5BonusEligible": false },
+						{ "itemId": "emeraldia-advanced-equipment-coupon", "yield": {"status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward."}, "d5BonusEligible": false },
+						{ "itemId": "dorothea-ascension-stone", "yield": {"status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward."}, "d5BonusEligible": false }
+					]
+				}
 			}
 		},
 		{
-			"id": "wings-of-icarus", "name": "Wings of Icarus", "requirement": { "kind": "ascension", "value": 9999, "label": "Ascension 9999" },
-			"image": "/images/dungeon-earnings/dungeons/wings-of-icarus.jpg", "sourceIds": ["latale-info-wings-of-icarus", "maintainer-confirmed-rewards"],
+			"id": "wings-of-icarus",
+			"name": "Wings of Icarus",
+			"requirement": { "kind": "ascension", "value": 9999, "label": "Ascension 9999" },
+			"image": "/images/dungeon-earnings/dungeons/wings-of-icarus.jpg",
+			"sourceIds": ["global-2026-12-24", "latale-info-wings-of-icarus", "maintainer-confirmed-rewards"],
 			"difficulties": {
-				"D4": { "serviceStrategyIds": ["wings-of-icarus-6-to-7"], "rewards": [
-					{ "itemId": "icarus-demon-realm-lords-gluttony", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "icarus-demon-realm-lords-pride", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false }
-				] },
-				"D5": { "serviceStrategyIds": ["wings-of-icarus-6-to-7"], "rewards": [
-					{ "itemId": "icarus-demon-realm-lords-gluttony", "yield": { "status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation." }, "d5BonusEligible": false },
-					{ "itemId": "icarus-demon-realm-lords-pride", "yield": { "status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation." }, "d5BonusEligible": false },
-					{ "itemId": "wings-of-icarus-advanced-equipment-coupon", "yield": { "status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward." }, "d5BonusEligible": false },
-					{ "itemId": "grendel-ascension-stone", "yield": { "status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward." }, "d5BonusEligible": false }
-				] }
+				"D4": { "serviceStrategyIds": [], "rewards": [{"itemId": "icarus-demon-realm-lords-gluttony", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}, {"itemId": "icarus-demon-realm-lords-pride", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}] },
+				"D5": {
+					"serviceStrategyIds": ["wings-of-icarus-6-to-7"],
+					"rewards": [
+						{ "itemId": "icarus-demon-realm-lords-gluttony", "yield": {"status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation."}, "d5BonusEligible": false },
+						{ "itemId": "icarus-demon-realm-lords-pride", "yield": {"status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation."}, "d5BonusEligible": false },
+						{ "itemId": "wings-of-icarus-advanced-equipment-coupon", "yield": {"status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward."}, "d5BonusEligible": false },
+						{ "itemId": "grendel-ascension-stone", "yield": {"status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward."}, "d5BonusEligible": false }
+					]
+				}
 			}
 		},
 		{
-			"id": "likimo-pelke", "name": "Rikimo Pelke", "requirement": { "kind": "super-level", "value": 5, "label": "Super Level 5" },
-			"image": "/images/dungeon-earnings/dungeons/likimo-pelke.jpg", "sourceIds": ["latale-info-rikimo-pelke", "maintainer-confirmed-rewards"],
+			"id": "likimo-pelke",
+			"name": "Rikimo Pelke",
+			"requirement": { "kind": "super-level", "value": 5, "label": "Super Level 5" },
+			"image": "/images/dungeon-earnings/dungeons/likimo-pelke.jpg",
+			"sourceIds": ["global-2026-12-24", "latale-info-rikimo-pelke", "maintainer-confirmed-rewards"],
 			"difficulties": {
-				"D4": { "serviceStrategyIds": ["likimo-pelke-6-to-7"], "rewards": [
-					{ "itemId": "rikimo-belials-brooch", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false },
-					{ "itemId": "rikimo-belials-heart-sticker", "yield": { "status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases." }, "d5BonusEligible": false }
-				] },
-				"D5": { "serviceStrategyIds": ["likimo-pelke-6-to-7"], "rewards": [
-					{ "itemId": "rikimo-belials-brooch", "yield": { "status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation." }, "d5BonusEligible": false },
-					{ "itemId": "rikimo-belials-heart-sticker", "yield": { "status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation." }, "d5BonusEligible": false },
-					{ "itemId": "likimo-pelke-advanced-equipment-coupon", "yield": { "status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward." }, "d5BonusEligible": false },
-					{ "itemId": "belial-ascension-stone", "yield": { "status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward." }, "d5BonusEligible": false }
-				] }
+				"D4": { "serviceStrategyIds": [], "rewards": [{"itemId": "rikimo-belials-brooch", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}, {"itemId": "rikimo-belials-heart-sticker", "yield": {"status": "known", "expectedPerClear": 118, "note": "Capped 115 midpoint plus three decomposed bases."}, "d5BonusEligible": false}] },
+				"D5": {
+					"serviceStrategyIds": ["likimo-pelke-6-to-7"],
+					"rewards": [
+						{ "itemId": "rikimo-belials-brooch", "yield": {"status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation."}, "d5BonusEligible": false },
+						{ "itemId": "rikimo-belials-heart-sticker", "yield": {"status": "known", "expectedPerClear": 127.5, "note": "Includes six normal bases, one bonus base, and half the random bag's 11-material expectation."}, "d5BonusEligible": false },
+						{ "itemId": "likimo-pelke-advanced-equipment-coupon", "yield": {"status": "known", "expectedPerClear": 3, "note": "Fixed D5 reward."}, "d5BonusEligible": false },
+						{ "itemId": "belial-ascension-stone", "yield": {"status": "known", "expectedPerClear": 21, "note": "Fixed D5 reward."}, "d5BonusEligible": false }
+					]
+				}
+			}
+		},
+		{
+			"id": "amaranth-nova",
+			"name": "Amaranth Nova",
+			"requirement": { "kind": "super-level", "value": 10, "label": "Super Level 10" },
+			"image": "/images/dungeon-earnings/dungeons/amaranth-nova.jpg",
+			"sourceIds": ["global-2026-12-24"],
+			"difficulties": {
+				"D4": { "serviceStrategyIds": [], "rewards": [{"itemId": "nova-stigmata", "yield": {"status": "known", "expectedPerClear": 65, "note": "Normal chest estimate. No extra chest, quest or salvage."}, "d5BonusEligible": false}, {"itemId": "nova-ashen-butterfly", "yield": {"status": "known", "expectedPerClear": 65, "note": "Normal chest estimate. No extra chest, quest or salvage."}, "d5BonusEligible": false}] },
+				"D5": {
+					"serviceStrategyIds": ["amaranth-nova-6-to-7"],
+					"rewards": [
+						{ "itemId": "nova-stigmata", "yield": {"status": "known", "expectedPerClear": 78, "note": "Normal chest plus two estimated Ore Crystal rolls. No extra chest, quest or salvage."}, "d5BonusEligible": false },
+						{ "itemId": "nova-ashen-butterfly", "yield": {"status": "known", "expectedPerClear": 78, "note": "Normal chest plus two estimated Ore Crystal rolls. No extra chest, quest or salvage."}, "d5BonusEligible": false },
+						{ "itemId": "amaranth-nova-advanced-equipment-coupon", "yield": {"status": "known", "expectedPerClear": 3, "note": "D5 reward chest, three rolls."}, "d5BonusEligible": false },
+						{ "itemId": "kaulini-ascension-stone", "yield": {"status": "known", "expectedPerClear": 21, "note": "D5 reward chest, three rolls."}, "d5BonusEligible": false }
+					]
+				}
 			}
 		}
 	],
@@ -264,7 +165,7 @@
 		{ "id": "hunter-hp-recovery-kit-30", "name": "Hunter HP Recovery Kit 30%", "description": "Restores 30% HP every 10 seconds.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": false, "priceItemId": "hunter-hp-recovery-kit-30", "essential": true, "standardPreset": true, "exclusivityGroup": null, "icon": "/images/dungeon-earnings/buffs/hunter-hp-recovery-kit-30.png", "sourceIds": ["latale-wiki-combat-buffs"] },
 		{ "id": "mysterious-critical-damage-amplifier", "name": "Mysterious Critical Damage Amplifier", "description": "Critical damage +120%.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": false, "priceItemId": "mysterious-critical-damage-amplifier", "essential": true, "standardPreset": true, "exclusivityGroup": null, "icon": "/images/dungeon-earnings/buffs/mysterious-critical-damage-amplifier.png", "sourceIds": ["latale-wiki-combat-buffs"] },
 		{ "id": "premium-syrup", "name": "Premium Syrup", "description": "", "durationSeconds": 7200, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": true, "priceItemId": "premium-syrup", "essential": false, "standardPreset": false, "exclusivityGroup": "syrup", "icon": "/images/dungeon-earnings/buffs/premium-syrup.png", "sourceIds": ["latale-wiki-combat-buffs", "maintainer-confirmed-buffs"] },
-		{ "id": "advanced-premium-syrup", "name": "Advanced Premium Syrup", "description": "Uses the lower cost of one direct purchase or two Premium Syrups.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": true, "priceItemId": "advanced-premium-syrup", "alternativePrice": { "priceItemId": "premium-syrup", "quantity": 2 }, "essential": false, "standardPreset": true, "exclusivityGroup": "syrup", "icon": "/images/dungeon-earnings/buffs/advanced-premium-syrup.png", "sourceIds": ["latale-wiki-combat-buffs", "maintainer-confirmed-buffs"] },
+		{ "id": "advanced-premium-syrup", "name": "Advanced Premium Syrup", "description": "Uses the lower cost of one direct purchase or two Premium Syrups.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": true, "priceItemId": "advanced-premium-syrup", "alternativePrice": {"priceItemId": "premium-syrup", "quantity": 2}, "essential": false, "standardPreset": true, "exclusivityGroup": "syrup", "icon": "/images/dungeon-earnings/buffs/advanced-premium-syrup.png", "sourceIds": ["latale-wiki-combat-buffs", "maintainer-confirmed-buffs"] },
 		{ "id": "shining-storm-potion", "name": "Shining Storm Potion", "description": "Critical rate +100 and item drop rate +5%.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": true, "priceItemId": "shining-storm-potion", "essential": false, "standardPreset": true, "exclusivityGroup": null, "icon": "/images/dungeon-earnings/buffs/shining-storm-potion.png", "sourceIds": ["latale-wiki-shining-storm", "maintainer-confirmed-buffs"] },
 		{ "id": "heroes-set", "name": "Hero's Set", "description": "Both Hero's Attack Nostrums: damage, critical, accuracy, all stats, weapon power, and elemental power.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": true, "priceItemId": "heroes-set", "essential": false, "standardPreset": true, "exclusivityGroup": "heroes-attack", "icon": "/images/dungeon-earnings/buffs/heroes-set.png", "sourceIds": ["latale-wiki-combat-buffs", "maintainer-confirmed-buffs"] },
 		{ "id": "heroes-attack-nostrum-ii", "name": "Hero's Attack Nostrum II", "description": "Elemental power +10%, weapon power +10%, minimum damage +15%, and critical chance +5%.", "durationSeconds": 3600, "consumablesPerActivation": 1, "priceMode": "snapshot", "priceEditable": true, "priceItemId": "heroes-attack-nostrum-ii", "essential": false, "standardPreset": false, "exclusivityGroup": "heroes-attack", "icon": "/images/dungeon-earnings/buffs/heroes-attack-nostrum-ii.png", "sourceIds": ["latale-wiki-combat-buffs", "maintainer-confirmed-buffs"] }

@@ -1,4 +1,4 @@
-import type { DungeonEarningsPriceSource, DungeonEarningsRewardRoute } from '#lib/types.ts';
+import type { DungeonEarningsPriceSource } from '#lib/types.ts';
 import { formatCompactElyAmount } from '#lib/ely.js';
 
 const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
@@ -19,8 +19,12 @@ export function sourceLabel(source: DungeonEarningsPriceSource) {
 	return 'Pending';
 }
 
-export function routeLabel(route: DungeonEarningsRewardRoute) {
-	if (route === 'market') return 'Market';
-	if (route === 'service') return 'Service';
-	return 'Pending';
+const dates = new Intl.DateTimeFormat('en-US', {
+	month: 'short',
+	day: 'numeric',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+export function formatDate(value: string) {
+	return dates.format(new Date(value));
 }

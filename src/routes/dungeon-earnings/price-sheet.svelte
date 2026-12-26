@@ -5,7 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { DungeonEarningsSnapshotPrice as Price } from '#lib/types.ts';
 	import { formatCompactEly, normalizeElyInput, parseElyInput } from '#lib/ely.js';
-	import { amount } from './display';
+	import { amount, formatDate } from './display';
 
 	let {
 		open = $bindable(),
@@ -15,7 +15,6 @@
 		prices,
 		priceLabel,
 		selected,
-		snapshotDate,
 		invalid
 	}: {
 		open: boolean;
@@ -25,7 +24,6 @@
 		prices: Price[];
 		priceLabel: (price: Price) => string;
 		selected: Set<string>;
-		snapshotDate: string;
 		invalid: string[];
 	} = $props();
 
@@ -37,7 +35,14 @@
 	};
 	let confirmReset = $state(false);
 	let grouped = $derived([
-		{ title: 'This run', entries: prices.filter((price) => selected.has(price.itemId)) },
+		{
+			title: 'This dungeon',
+			entries: prices.filter((price) => selected.has(price.itemId) && price.kind !== 'buff')
+		},
+		{
+			title: 'Active buffs',
+			entries: prices.filter((price) => selected.has(price.itemId) && price.kind === 'buff')
+		},
 		{ title: 'Other dungeons and buffs', entries: prices.filter((price) => !selected.has(price.itemId)) }
 	]);
 
@@ -75,8 +80,7 @@
 		<Sheet.Header class="px-5 py-5 pr-12 gap-2">
 			<Sheet.Title>Price assumptions</Sheet.Title>
 			<Sheet.Description>
-				Global prices · {snapshotDate}. Enter whole Ely amounts or shorthand like 2.5m and 9b. Clear a
-				field to restore its snapshot price.
+				Enter the full listing before fees, like 300m or 10b. Clear a field to restore its default.
 			</Sheet.Description>
 		</Sheet.Header>
 		<div class="prices">
@@ -92,7 +96,13 @@
 								<div class="row">
 									<div>
 										<Field.Label for={'price-' + id}>{priceLabel(price)}</Field.Label>
-										<small>{kinds[price.kind]}{custom ? ' · Custom' : ''}</small>
+										<small
+											>{kinds[price.kind]}{custom
+												? ' · Custom'
+												: price.provisional
+													? ' · Preliminary'
+													: ''}</small
+										>
 									</div>
 									<InputGroup.Root class="h-10">
 										<InputGroup.Input
@@ -125,10 +135,16 @@
 											}}>Discard edit</button
 										>
 									{:else if custom}
-										<small>Snapshot · {formatCompactEly(price.unitEly)}</small>
+										<small
+											>{price.status === 'priced'
+												? 'Default · ' + formatCompactEly(price.unitEly)
+												: 'No default quote'}</small
+										>
 									{/if}
 									<details>
-										<summary>Price details</summary>
+										<summary
+											>{price.asOf ? formatDate(price.asOf) : custom ? 'Your quote' : 'Quote required'} · Details</summary
+										>
 										<p>{price.note}</p>
 									</details>
 								</div>

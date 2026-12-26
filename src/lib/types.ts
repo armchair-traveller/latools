@@ -313,7 +313,9 @@ export interface DungeonEarningsRewardItem {
 	id: string;
 	name: string;
 	route: DungeonEarningsRewardRoute;
+	gameItemId?: number;
 	marketPriceItemId?: string;
+	marketLotSize?: number;
 	marketConversionCostPerUnitEly?: number;
 	icon: string | null;
 	sourceIds: string[];
@@ -407,6 +409,7 @@ export interface DungeonEarningsCatalog {
 }
 
 interface DungeonEarningsSnapshotPriceBase {
+	provisional?: boolean;
 	itemId: string;
 	kind: DungeonEarningsPriceKind;
 	sourceIds: string[];
@@ -459,6 +462,7 @@ export interface DungeonEarningsEstimateInput {
 	clearTimeSeconds: number;
 	selectedBuffIds?: string[];
 	priceOverrides?: DungeonEarningsPriceOverrides;
+	yieldOverrides?: Record<string, number>;
 }
 
 export interface DungeonEarningsServiceStrategyInputRow {

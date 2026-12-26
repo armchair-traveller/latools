@@ -8,6 +8,7 @@ import {
 	MARKET_SELLING_FEE_RATE,
 	calculateDungeonEarnings,
 	priceDungeonBuffs,
+	quoteToMatchAuction,
 	validateDungeonBuffSelection
 } from '../src/lib/dungeon-earnings.js';
 import {
@@ -656,20 +657,26 @@ test('rejects invalid times, recipes, D4 bonus markers, and unsafe calculations'
 	);
 });
 
-test('checked-in data contains the confirmed yields, routes, prices, and all four profiles', async () => {
-	const [currentCatalog, index] = await Promise.all([
-		readFile(new URL('../static/data/dungeon-earnings/catalog.json', import.meta.url), 'utf8').then(
-			JSON.parse
-		),
-		readFile(new URL('../static/data/dungeon-earnings/index.json', import.meta.url), 'utf8').then(
-			JSON.parse
-		)
-	]);
-	const currentEntry = index.snapshots.find((entry) => entry.id === index.currentSnapshotId);
-	assert.ok(currentEntry);
-	const currentSnapshot = JSON.parse(
-		await readFile(new URL(`../static${currentEntry.path}`, import.meta.url), 'utf8')
-	);
+const readData = async (path) =>
+	JSON.parse(await readFile(new URL(`../static${path}`, import.meta.url), 'utf8'));
+const currentCatalog = await readData('/data/dungeon-earnings/catalog.json');
+const index = await readData('/data/dungeon-earnings/index.json');
+const currentEntry = index.snapshots.find((entry) => entry.id === index.currentSnapshotId);
+assert.ok(currentEntry);
+const currentSnapshot = await readData(currentEntry.path);
+const currentPrice = (id) => currentSnapshot.prices.find((price) => price.itemId === id);
+
+const globalRun = (dungeonId, difficulty, overrides = {}) =>
+	calculateDungeonEarnings({
+		catalog: currentCatalog,
+		snapshot: currentSnapshot,
+		dungeonId,
+		difficulty,
+		clearTimeSeconds: 600,
+		...overrides
+	});
+
+test('checked-in Global buffs cover essentials, optional prices and mutually exclusive choices', () => {
 	const currentBuffs = new Map(currentCatalog.buffs.map((buff) => [buff.id, buff]));
 	const essentialBuffIds = [
 		'flasks',
@@ -716,213 +723,222 @@ test('checked-in data contains the confirmed yields, routes, prices, and all fou
 	);
 	assert.equal(currentBuffs.get('heroes-attack-nostrum-ii')?.exclusivityGroup, 'heroes-attack');
 	assert.equal(currentBuffs.get('heroes-attack-nostrum-ii')?.standardPreset, false);
-	assert.equal(
-		currentSnapshot.prices.find((price) => price.itemId === 'heroes-set')?.unitEly,
-		245_000_000
-	);
-	assert.equal(
-		currentSnapshot.prices.find((price) => price.itemId === 'heroes-attack-nostrum-ii')
-			?.unitEly,
-		95_000_000
-	);
+	assert.equal(currentPrice('heroes-set').unitEly, 245_000_000);
+	assert.equal(currentPrice('heroes-attack-nostrum-ii').unitEly, 95_000_000);
+	const withBuffs = (...selectedBuffIds) => globalRun('pleroma', 'D4', { selectedBuffIds });
 	assert.throws(
-		() =>
-			calculateDungeonEarnings({
-				catalog: currentCatalog,
-				snapshot: currentSnapshot,
-				dungeonId: 'pleroma',
-				difficulty: 'D4',
-				clearTimeSeconds: 3600,
-				selectedBuffIds: ['heroes-set', 'heroes-attack-nostrum-ii']
-			}),
+		() => withBuffs('heroes-set', 'heroes-attack-nostrum-ii'),
 		/Conflicting buffs in exclusivity group heroes-attack/
 	);
-	const essentialsOnly = calculateDungeonEarnings({
-		catalog: currentCatalog,
-		snapshot: currentSnapshot,
-		dungeonId: 'pleroma',
-		difficulty: 'D4',
-		clearTimeSeconds: 3600,
-		selectedBuffIds: []
-	});
-	assert.deepEqual(
-		essentialsOnly.buffRows.map((row) => row.buffId),
-		essentialBuffIds
-	);
+	const essentialsOnly = withBuffs();
+	assert.deepEqual(essentialsOnly.buffRows.map((row) => row.buffId), essentialBuffIds);
 	assert.equal(essentialsOnly.perHour.buffCostEly, 18_500_000);
 
-	const defaultOptionalBuffIds = [
-		'advanced-premium-syrup',
-		'heroes-set',
-		'shining-storm-potion'
-	];
-	const defaultBuffs = calculateDungeonEarnings({
-		catalog: currentCatalog,
-		snapshot: currentSnapshot,
-		dungeonId: 'pleroma',
-		difficulty: 'D4',
-		clearTimeSeconds: 3600,
-		selectedBuffIds: defaultOptionalBuffIds
-	});
+	const defaultOptionalBuffIds = ['advanced-premium-syrup', 'heroes-set', 'shining-storm-potion'];
+	const defaultBuffs = withBuffs(...defaultOptionalBuffIds);
 	assert.deepEqual(
 		defaultBuffs.buffRows.slice(0, defaultOptionalBuffIds.length).map((row) => row.buffId),
 		defaultOptionalBuffIds
 	);
 	assert.equal(defaultBuffs.perHour.buffCostEly, 613_500_000);
-
-	const heroesTwoOnly = calculateDungeonEarnings({
-		catalog: currentCatalog,
-		snapshot: currentSnapshot,
-		dungeonId: 'pleroma',
-		difficulty: 'D4',
-		clearTimeSeconds: 3600,
-		selectedBuffIds: ['heroes-attack-nostrum-ii']
-	});
+	const heroesTwoOnly = withBuffs('heroes-attack-nostrum-ii');
 	assert.equal(heroesTwoOnly.perHour.buffCostEly, 113_500_000);
 	assert.equal(
-		heroesTwoOnly.buffRows.find((row) => row.buffId === 'heroes-attack-nostrum-ii')
-			?.costPerHourEly,
+		heroesTwoOnly.buffRows.find((row) => row.buffId === 'heroes-attack-nostrum-ii')?.costPerHourEly,
 		95_000_000
 	);
+});
 
+test('all five Global profiles apply expected yields once and add advanced coupons only on D5', () => {
+	const profiles = [
+		// Dungeon, D4 and D5 yield of each material, advanced coupon price.
+		['pleroma', 118, 121, 200_000_000],
+		['emeraldia', 118, 121, 255_000_000],
+		['wings-of-icarus', 118, 127.5, 180_000_000],
+		['likimo-pelke', 118, 127.5, 260_000_000],
+		['amaranth-nova', 65, 78, 300_000_000]
+	];
 	assert.deepEqual(
 		currentCatalog.dungeons.map((dungeon) => dungeon.id),
-		['pleroma', 'emeraldia', 'wings-of-icarus', 'likimo-pelke']
+		profiles.map(([id]) => id)
 	);
-	const couponPrices = new Map([
-		['pleroma', 200_000_000],
-		['emeraldia', 255_000_000],
-		['wings-of-icarus', 180_000_000],
-		['likimo-pelke', 260_000_000]
-	]);
 
-	for (const dungeon of currentCatalog.dungeons) {
-		for (const difficulty of ['D4', 'D5']) {
-			const profile = dungeon.difficulties[difficulty];
-			assert.ok(profile);
-			const mainRewards = profile.rewards.filter(
-				(reward) =>
-					!reward.itemId.endsWith('advanced-equipment-coupon') &&
-					!reward.itemId.endsWith('ascension-stone')
-			);
-			const expectedMainYield =
-				difficulty === 'D4'
-					? 118
-					: ['wings-of-icarus', 'likimo-pelke'].includes(dungeon.id)
-						? 127.5
-						: 121;
-			assert.equal(mainRewards.length, 2);
-			assert.ok(
-				mainRewards.every(
-					(reward) =>
-						reward.yield.expectedPerClear === expectedMainYield &&
-						reward.d5BonusEligible === false
-				)
-			);
+	for (const [id, d4, d5, couponPrice] of profiles) {
+		const normal = globalRun(id, 'D4');
+		const advanced = globalRun(id, 'D5');
+		const couponId = `${id}-advanced-equipment-coupon`;
+		const coupon = advanced.rewardRows.find((row) => row.itemId === couponId);
+		const stone = advanced.rewardRows.find((row) => row.itemId.endsWith('ascension-stone'));
+		assert.equal(normal.rewardRows.length, 2);
+		assert.equal(advanced.rewardRows.length, 4);
+		assert.equal(coupon.route, 'market');
+		assert.equal(coupon.effectiveExpectedPerClear, 3);
+		assert.equal(coupon.unitPriceEly, couponPrice);
+		assert.equal(stone.effectiveExpectedPerClear, 21);
+		assert.equal(stone.route, 'service');
+
+		for (const [result, expected] of [
+			[normal, d4],
+			[advanced, d5]
+		]) {
+			for (const { itemId } of normal.rewardRows) {
+				const material = result.rewardRows.find((row) => row.itemId === itemId);
+				assert.equal(material.effectiveExpectedPerClear, expected, `${id} ${result.difficulty}`);
+			}
+			assert.ok(result.rewardRows.every((row) => row.bonusRate === 0));
+			assert.equal(result.clearsPerHour, 6);
+			assert.ok(Number.isFinite(result.perHour.directNetEly));
+			assert.ok(Number.isFinite(result.perHour.potentialNetEly));
 		}
-
-		const d5 = dungeon.difficulties.D5;
-		const coupon = d5.rewards.find((reward) =>
-			reward.itemId.endsWith('advanced-equipment-coupon')
-		);
-		const stone = d5.rewards.find((reward) => reward.itemId.endsWith('ascension-stone'));
-		assert.equal(coupon?.yield.expectedPerClear, 3);
-		assert.equal(stone?.yield.expectedPerClear, 21);
-		assert.equal(
-			currentSnapshot.prices.find((price) => price.itemId === coupon.itemId)?.unitEly,
-			couponPrices.get(dungeon.id)
-		);
-
-		const result = calculateDungeonEarnings({
-			catalog: currentCatalog,
-			snapshot: currentSnapshot,
-			dungeonId: dungeon.id,
-			difficulty: 'D5',
-			clearTimeSeconds: 600,
-			selectedBuffIds: []
-		});
-		assert.equal(result.clearsPerHour, 6);
-		assert.ok(Number.isFinite(result.perHour.directNetEly));
-		assert.ok(Number.isFinite(result.perHour.potentialNetEly));
 	}
+});
 
-	for (const [dungeonId, sharedPriceId] of [
-		['wings-of-icarus', 'wings-of-icarus-main-material'],
-		['likimo-pelke', 'rikimo-pelke-main-material']
-	]) {
-		const dungeon = currentCatalog.dungeons.find((entry) => entry.id === dungeonId);
-		const mainItemIds = dungeon.difficulties.D4.rewards.map((reward) => reward.itemId);
-		const mainItems = currentCatalog.rewardItems.filter((item) => mainItemIds.includes(item.id));
-		assert.equal(mainItems.length, 2);
-		assert.ok(mainItems.every((item) => item.marketPriceItemId === sharedPriceId));
-		assert.equal(
-			currentSnapshot.prices.filter(
-				(price) => price.kind === 'market' && price.itemId === sharedPriceId
-			).length,
-			1
-		);
-	}
-
-	const globalPleromaSource = currentCatalog.sources.find(
-		(source) => source.id === 'ltgear-global-pleroma-upgrades'
-	);
-	assert.equal(globalPleromaSource?.url, 'https://ltgear.vercel.app/upgrade');
-	const pleroma = currentCatalog.dungeons.find((dungeon) => dungeon.id === 'pleroma');
-	assert.deepEqual(pleroma.difficulties.D5.serviceStrategyIds, [
-		'pleroma-6-to-7',
-		'pleroma-0-to-6'
-	]);
-	const expectedPleromaRecipes = new Map([
-		[
-			'pleroma-6-to-7',
-			{
-				inputs: [
-					['pleroma-incomplete-demigod-torn-wing', 999],
-					['pleroma-incomplete-demigod-horn', 999],
-					['demiurge-ascension-stone', 999]
-				],
-				providerEly: 2_000_000_000,
-				priceId: 'pleroma-6-to-7'
-			}
-		],
-		[
-			'pleroma-0-to-6',
-			{
-				inputs: [
-					['pleroma-incomplete-demigod-torn-wing', 3839],
-					['pleroma-incomplete-demigod-horn', 3839]
-				],
-				providerEly: 600_000_000,
-				priceId: 'pleroma-0-to-6'
-			}
-		]
-	]);
-	for (const [recipeId, expected] of expectedPleromaRecipes) {
-		const recipe = currentCatalog.serviceRecipes.find((entry) => entry.id === recipeId);
-		assert.ok(recipe, `Missing Global Pleroma recipe ${recipeId}`);
+test('Global service recipes apply the updated ingredient counts, fees, quotes and customer locks', () => {
+	const recipes = [
+		// Recipe ID, amount of each material, stones, provider Ely, customer locks, customer quote.
+		['pleroma-0-to-6', 60, 0, 0, 10, null],
+		['pleroma-6-to-7', 100, 50, 200_000_000, 10, null],
+		['emeraldia-0-to-6', 3839, 0, 600_000_000, 5, 20_000_000_000],
+		['emeraldia-6-to-7', 999, 500, 2_000_000_000, 10, 25_000_000_000],
+		['wings-of-icarus-6-to-7', 1300, 500, 2_000_000_000, 50, 20_000_000_000],
+		['likimo-pelke-6-to-7', 1300, 500, 2_000_000_000, 50, 30_000_000_000],
+		['amaranth-nova-6-to-7', 1700, 999, 2_000_000_000, 50, null]
+	];
+	assert.equal(currentCatalog.serviceRecipes.length, recipes.length);
+	for (const [id, materials, stones, fee, locks, quote] of recipes) {
+		const recipe = currentCatalog.serviceRecipes.find((entry) => entry.id === id);
+		assert.equal(recipe.providerElyCostEly, fee, id);
+		assert.equal(recipe.customerSuppliedSealLocks, locks, id);
+		assert.equal(recipe.customerSuppliedEquipment, true, id);
+		assert.equal(recipe.customerPriceItemId, id);
+		assert.equal(currentPrice(id).unitEly, quote);
 		assert.deepEqual(
-			recipe.inputs.map((input) => [input.itemId, input.quantity]),
-			expected.inputs
+			recipe.inputs.map((input) => input.quantity),
+			stones ? [materials, materials, stones] : [materials, materials],
+			id
 		);
-		assert.equal(recipe.providerElyCostEly, expected.providerEly);
-		assert.equal(recipe.customerPriceItemId, expected.priceId);
-		assert.deepEqual(recipe.sourceIds, [
-			'ltgear-global-pleroma-upgrades',
-			'maintainer-confirmed-services'
-		]);
 	}
+});
 
-	const pleromaD5 = calculateDungeonEarnings({
-		catalog: currentCatalog,
-		snapshot: currentSnapshot,
-		dungeonId: 'pleroma',
-		difficulty: 'D5',
-		clearTimeSeconds: 600,
-		selectedBuffIds: []
+test('Pleroma preserves auction income while waiting for applicable post-update service quotes', () => {
+	const normal = globalRun('pleroma', 'D4');
+	assert.equal(normal.estimateState, 'lower-bound');
+	assert.deepEqual(normal.missingIncomePriceIds, ['pleroma-0-to-6']);
+	assert.equal(normal.serviceStrategyRows[0].servicesPerClear, 118 / 60);
+
+	const result = globalRun('pleroma', 'D5');
+	assert.equal(result.estimateState, 'lower-bound');
+	assert.deepEqual(result.missingIncomePriceIds, ['pleroma-6-to-7', 'pleroma-0-to-6']);
+	assert.ok(result.serviceStrategyRows.every((row) => row.netPerClearEly === null));
+	assert.equal(result.perClear.totalRewardProceedsEly, 594_000_000);
+	assert.equal(result.perHour.potentialNetEly, result.perHour.directNetEly);
+
+	const quoted = globalRun('pleroma', 'D5', {
+		priceOverrides: { 'pleroma-6-to-7': 1_000_000_000, 'pleroma-0-to-6': 60_000_000 }
 	});
-	const pleromaStrategies = new Map(
-		pleromaD5.serviceStrategyRows.map((row) => [row.strategyId, row])
+	const [ascend, upgrade] = quoted.serviceStrategyRows;
+	assert.equal(quoted.estimateState, 'complete');
+	assert.equal(ascend.servicesPerClear, 21 / 50);
+	assert.equal(ascend.providerCostPerClearEly, 84_000_000);
+	assert.equal(upgrade.servicesPerClear, (121 - 42) / 60);
+	assert.equal(upgrade.providerCostPerClearEly, 0);
+	assert.equal(quoted.perClear.serviceRawNetEly, 415_000_000);
+	assert.equal(quoted.perClear.totalRewardProceedsEly, 1_009_000_000);
+});
+
+test('both materials share one gross coupon quote and one conversion charge per 2,000 units', () => {
+	for (const [id, priceId, price] of [
+		['wings-of-icarus', 'wings-of-icarus-material-coupon', 5_000_000_000],
+		['likimo-pelke', 'rikimo-pelke-material-coupon', 12_000_000_000],
+		['amaranth-nova', 'amaranth-nova-material-coupon', 10_000_000_000]
+	]) {
+		assert.equal(currentPrice(priceId).unitEly, price);
+		const listed = globalRun(id, 'D4');
+		for (const material of listed.rewardRows) {
+			assert.equal(material.priceItemId, priceId);
+			assert.equal(material.unitPriceEly, price / 2000);
+			assert.equal(material.conversionCostPerUnitEly, 50_000);
+		}
+		const sale = globalRun(id, 'D4', { priceOverrides: { [priceId]: 8_000_000_000 } });
+		assert.deepEqual(sale.overriddenPriceIds, [priceId]);
+		assert.ok(sale.rewardRows.every((row) => row.unitPriceEly === 4_000_000));
+		const amount = id === 'amaranth-nova' ? 130 : 236;
+		assert.equal(sale.perClear.marketNetEly, amount * (4_000_000 - 40_000 - 50_000));
+		assert.equal(sale.perClear.serviceFirstMarketNetEly, sale.perClear.marketNetEly);
+	}
+});
+
+test('Nova values the preliminary 10b material coupon separately from D5 equipment coupons', () => {
+	assert.equal(currentPrice('amaranth-nova-material-coupon').provisional, true);
+	assert.equal(currentPrice('amaranth-nova-advanced-equipment-coupon').provisional, true);
+	const d4 = globalRun('amaranth-nova', 'D4');
+	assert.equal(d4.perClear.marketGrossEly, 650_000_000);
+	assert.equal(d4.perClear.marketFeeEly, 6_500_000);
+	assert.equal(d4.perClear.marketConversionCostEly, 6_500_000);
+	assert.equal(d4.perClear.marketNetEly, 637_000_000);
+	assert.equal(d4.perHour.directNetEly, 3_803_500_000);
+
+	const d5 = globalRun('amaranth-nova', 'D5');
+	assert.deepEqual(d5.missingIncomePriceIds, ['amaranth-nova-6-to-7']);
+	assert.equal(d5.perClear.marketGrossEly, 1_680_000_000);
+	assert.equal(d5.perClear.marketFeeEly, 16_800_000);
+	assert.equal(d5.perClear.marketConversionCostEly, 7_800_000);
+	assert.equal(d5.perClear.marketNetEly, 1_655_400_000);
+	assert.equal(d5.perHour.directNetEly, 9_913_900_000);
+	assert.equal(d5.serviceStrategyRows[0].netPerClearEly, null);
+});
+
+test('Kaulini quotes compete with the after-fee value of materials consumed for each upgrade', () => {
+	const id = 'amaranth-nova-6-to-7';
+	const result = globalRun('amaranth-nova', 'D5');
+	const [service] = result.serviceStrategyRows;
+	assert.equal(service.servicesPerClear, 21 / 999);
+	const match = quoteToMatchAuction(service, result.rewardRows);
+	assert.equal(match, 18_660_000_000);
+	const quoted = globalRun('amaranth-nova', 'D5', { priceOverrides: { [id]: match } });
+	assert.equal(quoted.estimateState, 'complete');
+	assert.ok(Math.abs(quoted.perHour.potentialNetEly - quoted.perHour.directNetEly) < 0.001);
+	const custom = globalRun('amaranth-nova', 'D5', {
+		priceOverrides: { 'amaranth-nova-material-coupon': 8_000_000_000, [id]: match }
+	});
+	assert.equal(quoteToMatchAuction(custom.serviceStrategyRows[0], custom.rewardRows), 15_294_000_000);
+	assert.ok(custom.perHour.potentialNetEly > custom.perHour.directNetEly);
+	const bound = globalRun('pleroma', 'D5');
+	assert.equal(quoteToMatchAuction(bound.serviceStrategyRows[0], bound.rewardRows), null);
+});
+
+test('observed yields allow zero and fractional materials while preserving other drops and defaults', () => {
+	const result = globalRun('amaranth-nova', 'D5', {
+		yieldOverrides: { 'nova-stigmata': 70.5, 'nova-ashen-butterfly': 0 }
+	});
+	assert.deepEqual(
+		result.rewardRows.map((row) => row.effectiveExpectedPerClear),
+		[70.5, 0, 3, 21]
 	);
-	assert.equal(pleromaStrategies.get('pleroma-6-to-7')?.servicesPerClear, 21 / 999);
-	assert.equal(pleromaStrategies.get('pleroma-0-to-6')?.servicesPerClear, 100 / 3839);
+	assert.equal(result.perClear.marketNetEly, 70.5 * 4_900_000 + 891_000_000);
+	assert.equal(globalRun('amaranth-nova', 'D5').rewardRows[0].effectiveExpectedPerClear, 78);
+
+	const scarce = globalRun('pleroma', 'D5', {
+		yieldOverrides: { 'pleroma-incomplete-demigod-horn': 25 }
+	});
+	assert.equal(scarce.serviceStrategyRows[0].servicesPerClear, 0.25);
+	assert.equal(scarce.serviceStrategyRows[1].servicesPerClear, 0);
+	assert.deepEqual(scarce.missingIncomePriceIds, ['pleroma-6-to-7']);
+});
+
+test('invalid observations and material lot sizes cannot produce a payout', () => {
+	for (const value of [-1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '42']) {
+		assert.throws(
+			() => globalRun('amaranth-nova', 'D4', { yieldOverrides: { 'nova-stigmata': value } }),
+			/Custom yield for nova-stigmata/
+		);
+	}
+	for (const marketLotSize of [0, -1, NaN, Infinity]) {
+		const malformed = structuredClone(currentCatalog);
+		malformed.rewardItems.find((item) => item.id === 'nova-stigmata').marketLotSize = marketLotSize;
+		assert.throws(
+			() => globalRun('amaranth-nova', 'D4', { catalog: malformed }),
+			/Market lot size for nova-stigmata/
+		);
+	}
 });

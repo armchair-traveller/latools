@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLES = ("STORY_QUEST", "STORY_QUESTLIST", "NPCTALK", *GUIDE_TABLES)
 
 
-def load_tables(blueprints, spf_dir):
+def load_tables(blueprints, spf_dir, names=None):
+    if names is None:
+        names = TABLES
     index = blueprints.resolve() / "index"
     registry = (index / "ldt-schemas.json").resolve(strict=True)
     sys.path.insert(0, str(index))
@@ -27,7 +29,7 @@ def load_tables(blueprints, spf_dir):
     hashes = {(t["table_name"], t["spf_archive"]): t["sha256"] for t in schemas["tables"]}
     tables = {}
     sources = {}
-    for name in TABLES:
+    for name in names:
         print(f"Reading {name}.LDT", file=sys.stderr)
         result = core.query_ldt_rows(directory, name, limit=sys.maxsize)
         meta = result["table"]
