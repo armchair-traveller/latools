@@ -53,7 +53,9 @@
 								<Card.Title><h3 class="overview-title">{offer.name}</h3></Card.Title>
 								<div class="overview-badges">
 									<Badge variant={offer.rank !== null ? 'secondary' : 'outline'}>
-										{offer.rank !== null ? `#${offer.rank} ${offer.statusLabel}` : offer.statusLabel}
+										{offer.rank !== null
+											? `#${offer.rank} ${offer.statusLabel}`
+											: offer.statusLabel}
 									</Badge>
 									{#if personal && offer.personalRank != null}
 										<Badge variant="outline">Personal #{offer.personalRank}</Badge>
@@ -74,13 +76,20 @@
 								<dd>{offer.efficiency}</dd>
 							</div>
 						</dl>
-						<p class="overview-value"><span>Objective value</span><strong>{offer.bundle}</strong></p>
-						<div class="overview-contents" aria-label="Bundle contents preview">
+						<p class="overview-value">
+							<span>Objective value</span><strong>{offer.bundle}</strong>
+						</p>
+						<div class="overview-contents" role="group" aria-label="Bundle contents preview">
 							{#each offer.contents.slice(0, 2) as item, index (`${offer.id}-${index}`)}
 								<p class="overview-content-line">
 									<span class="truncate" title={contentLabel(item)}>{contentLabel(item)}</span>
 									{#if index === 1 && offer.contents.length > 2}
-										<span class="overview-more" aria-label={`${offer.contents.length - 2} more item types in details`}>+{offer.contents.length - 2} more</span>
+										<span
+											class="overview-more"
+											aria-label={`${offer.contents.length - 2} more item types in details`}
+										>
+											+{offer.contents.length - 2} more
+										</span>
 									{/if}
 								</p>
 							{/each}
@@ -117,233 +126,119 @@
 </div>
 
 <style>
-	.offer-overview {
-		container: offer-overview / inline-size;
-		min-width: 0;
-	}
-
 	.overview-grid {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.1rem;
-		margin: 0;
-		padding: 0 0.4rem 0.4rem 0;
-		list-style: none;
+		grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+		gap: 16px;
 	}
-
-	.overview-item {
-		display: flex;
-		min-width: 0;
-	}
-
-	.offer-overview :global(.overview-card) {
-		--card-spacing: 0.85rem;
-		--overview-accent: color-mix(in oklab, var(--foreground) 18%, var(--card));
-		width: 100%;
-		gap: 0.65rem;
-		border: 2px solid var(--festa-plum, var(--foreground));
-		border-radius: 1.25rem;
-		background: linear-gradient(145deg, var(--card) 20%, color-mix(in oklab, var(--overview-accent) 13%, var(--card)));
-		box-shadow: 0.3rem 0.3rem 0 var(--overview-accent);
-	}
-
-	.offer-overview :global(.overview-card[data-rank='1']) {
-		--overview-accent: var(--festa-yellow, var(--secondary));
-	}
-
-	.offer-overview :global(.overview-card[data-rank='2']) {
-		--overview-accent: var(--festa-cyan, var(--accent));
-	}
-
-	.offer-overview :global(.overview-card[data-rank='3']) {
-		--overview-accent: color-mix(in oklab, var(--festa-pink, var(--primary)) 55%, var(--card));
-	}
-
-	.offer-overview :global(.overview-card[data-rank='unranked']) {
-		--overview-accent: color-mix(in oklab, var(--festa-purple, var(--primary)) 45%, var(--card));
-	}
-
-	.offer-overview :global(.overview-card__header) {
-		display: block;
-	}
-
-	.overview-identity {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.65rem;
-		min-width: 0;
-	}
-
-	.overview-icon {
-		display: grid;
-		flex: 0 0 auto;
-		place-items: center;
-		width: 2.1rem;
-		height: 2.1rem;
-		border: 1.5px solid var(--festa-plum, var(--foreground));
-		border-radius: 0.65rem;
-		background: color-mix(in oklab, var(--overview-accent) 60%, var(--card));
-		box-shadow: 0.12rem 0.12rem 0 var(--festa-plum, var(--foreground));
-		color: var(--foreground);
-	}
-
-	.overview-icon :global(svg) {
-		width: 1.05rem;
-		height: 1.05rem;
-	}
-
+	.overview-item,
 	.overview-heading {
 		min-width: 0;
-		flex: 1;
 	}
-
-	.overview-title {
-		margin: 0;
-		font-family: ui-rounded, 'Arial Rounded MT Bold', 'Inter Variable', sans-serif;
-		font-size: 0.975rem;
-		font-weight: 800;
-		line-height: 1.25;
-		letter-spacing: -0.02em;
-		overflow-wrap: anywhere;
+	.overview-item :global(.overview-card) {
+		height: 100%;
+		gap: 13px;
+		--card-spacing: 16px;
+		transition: border-color 0.18s;
 	}
-
-	.overview-badges {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.3rem;
-		margin-top: 0.35rem;
+	.overview-item :global(.overview-card:hover) {
+		border-color: var(--control);
 	}
-
-	.offer-overview :global(.overview-card__content) {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		gap: 0.45rem;
-		min-width: 0;
+	.overview-item :global(.overview-card[data-rank='1']) {
+		border-color: color-mix(in srgb, var(--warm) 55%, var(--line));
+		background: linear-gradient(145deg, var(--tint), var(--ui) 65%);
 	}
-
-	.overview-metrics {
-		display: grid;
-		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-		gap: 0.5rem;
-		margin: 0;
-	}
-
-	.overview-metric {
-		min-width: 0;
-		padding: 0.4rem 0.6rem;
-		border: 1px solid var(--border);
-		border-radius: 0.7rem;
-		background: color-mix(in oklab, var(--card) 82%, var(--secondary));
-	}
-
-	.overview-metric--efficiency {
-		border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
-		background: color-mix(in oklab, var(--festa-yellow, var(--secondary)) 35%, var(--card));
-	}
-
-	.overview-metric dt {
-		color: var(--muted-foreground);
-		font-size: 0.6875rem;
-		line-height: 1.35;
-	}
-
-	.overview-metric dd {
-		margin: 0.15rem 0 0;
-		font-size: 0.975rem;
-		font-weight: 800;
-		line-height: 1.3;
-		font-variant-numeric: tabular-nums;
-		overflow-wrap: anywhere;
-	}
-
-	.overview-value {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 0.1rem 0.5rem;
-		margin: 0;
-		font-size: 0.75rem;
-		line-height: 1.4;
-		color: var(--muted-foreground);
-	}
-
-	.overview-value strong {
-		color: var(--foreground);
-		font-weight: 650;
-		font-variant-numeric: tabular-nums;
-		overflow-wrap: anywhere;
-	}
-
-	.overview-contents {
-		min-height: 2.1rem;
-		color: var(--muted-foreground);
-		font-size: 0.75rem;
-		line-height: 1.4;
-	}
-
-	.overview-content-line {
-		display: flex;
-		align-items: baseline;
-		gap: 0.4rem;
-		min-width: 0;
-		margin: 0;
-	}
-
-	.overview-more {
-		flex: 0 0 auto;
-		color: var(--primary);
-		font-weight: 650;
-	}
-
+	.overview-identity,
+	.overview-badges,
+	.overview-icon,
+	.overview-value,
+	.overview-content-line,
 	.overview-personal {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 0.15rem 0.5rem;
-		padding-top: 0.4rem;
-		border-top: 1px dashed var(--border);
-		color: var(--muted-foreground);
-		font-size: 0.75rem;
-		line-height: 1.4;
+		align-items: center;
+		gap: 8px;
 	}
-
-	.overview-personal strong {
-		color: var(--foreground);
+	.overview-identity {
+		align-items: flex-start;
+		gap: 11px;
 	}
-
-	.offer-overview :global(.overview-card__footer) {
-		justify-content: space-between;
-		gap: 0.5rem;
-		padding-block: 0.45rem;
-		border-top: 1px dashed var(--border);
-		background: color-mix(in oklab, var(--overview-accent) 8%, var(--card));
+	.overview-icon {
+		width: 38px;
+		aspect-ratio: 1;
+		flex: none;
+		justify-content: center;
+		border-radius: 11px;
+		background: var(--shade);
+		color: var(--lit);
 	}
-
-	.overview-stock {
-		min-width: 0;
-		color: var(--muted-foreground);
-		font-size: 0.6875rem;
-		line-height: 1.4;
+	.overview-icon :global(svg) {
+		width: 20px;
+	}
+	.overview-title {
 		overflow-wrap: anywhere;
 	}
-
-	.overview-stock p {
-		margin: 0;
+	.overview-badges {
+		flex-wrap: wrap;
+		margin-top: 7px;
 	}
-
+	.overview-metrics {
+		display: grid;
+		grid-template-columns: 1fr 1.45fr;
+		gap: 10px;
+	}
+	.overview-metric {
+		padding: 9px 10px;
+		border-radius: 10px;
+		background: var(--field);
+	}
+	dt,
+	.overview-value,
+	.overview-contents,
+	.overview-stock,
+	.overview-personal {
+		font-size: 13px;
+		color: var(--soft);
+	}
+	dd {
+		font-weight: 680;
+		letter-spacing: -0.02em;
+		font-size: 17px;
+		overflow-wrap: anywhere;
+	}
+	.overview-metric--efficiency dd,
+	.overview-personal strong {
+		color: var(--ice);
+	}
+	.overview-value,
+	.overview-content-line,
+	.overview-personal {
+		justify-content: space-between;
+	}
+	.overview-value {
+		padding: 11px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.overview-value strong,
 	.overview-stock strong {
-		margin-left: 0.2rem;
-		color: var(--foreground);
-		font-size: 0.8125rem;
-		font-weight: 750;
+		color: var(--ink);
 	}
-
-	@container offer-overview (min-width: 40rem) {
-		.overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.overview-contents {
+		margin-top: 8px;
+		line-height: 1.65;
 	}
-
-	@container offer-overview (min-width: 60rem) {
-		.overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.overview-more {
+		color: var(--lit);
+		flex: none;
+	}
+	.overview-personal {
+		margin-top: 10px;
+		flex-wrap: wrap;
+	}
+	.overview-item :global(.overview-card__footer) {
+		justify-content: space-between;
+		gap: 10px;
+		flex-wrap: wrap;
+		margin-top: auto;
+		padding-block: 12px;
 	}
 </style>

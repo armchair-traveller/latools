@@ -1,821 +1,996 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
-	import { asset, resolve } from '$app/paths';
-	import { toolCount } from '$lib/tool-navigation';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-	import BookOpenTextIcon from '@lucide/svelte/icons/book-open-text';
-	import CircleDollarSignIcon from '@lucide/svelte/icons/circle-dollar-sign';
-	import GemIcon from '@lucide/svelte/icons/gem';
-	import HammerIcon from '@lucide/svelte/icons/hammer';
-	import PackagePlusIcon from '@lucide/svelte/icons/package-plus';
-	import PercentIcon from '@lucide/svelte/icons/percent';
-	import ScanSearchIcon from '@lucide/svelte/icons/scan-search';
-	import ScaleIcon from '@lucide/svelte/icons/scale';
-	import ShoppingBasketIcon from '@lucide/svelte/icons/shopping-basket';
-	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
+	import { goto } from '$app/navigation';
+	import {
+		categories,
+		getCategory,
+		tools,
+		toolByKey,
+		toolSuffix,
+		type Tool
+	} from '$lib/tool-navigation';
+	import { library, savePreferences } from '$lib/library.svelte';
+	import ToolArt from '$lib/components/tool-art.svelte';
+	import Favorite from '$lib/components/favorite.svelte';
+	import Search from '@lucide/svelte/icons/search';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import List from '@lucide/svelte/icons/list';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import { Button } from '$lib/components/ui/button';
 
-	const portraits = ['589', '786', '1399', '1102', '1373', '101', '1202', '721', '741'];
-	const utilityCount = String(toolCount).padStart(2, '0');
+	let view = $derived(page.url.searchParams.get('view') ?? '');
+	let category = $derived(getCategory(view));
+	let filtered = $derived(category || view === 'recent' || view === 'favorites');
+	let title = $derived(
+		category?.label ??
+			(view === 'recent' ? 'Recent' : view === 'favorites' ? 'Favorites' : 'Tool Library')
+	);
+	let recent = $derived(
+		library.recent.flatMap((a) => {
+			const tool = toolByKey(a.key);
+			if (!tool) return [];
+			return [{ tool, s: a.summary }];
+		})
+	);
+	let visible = $derived.by((): Tool[] => {
+		if (view === 'recent') return recent.map((a) => a.tool);
+		if (view === 'favorites') return library.favorites.map(toolByKey).filter((v): v is Tool => !!v);
+		return category ? tools.filter((t) => t.category === category?.id) : [...tools];
+	});
+	function setGrid(value: boolean) {
+		library.grid = value;
+		savePreferences();
+	}
+	async function moveFavorite(i: number, dir: number) {
+		const keys = [...library.favorites];
+		const [key] = keys.splice(i, 1);
+		keys.splice(i + dir, 0, key);
+		library.favorites = keys;
+		savePreferences();
+		await tick();
+		const controls = document.getElementById('sort-' + key)?.querySelectorAll('button');
+		const target = controls?.[dir > 0 ? 1 : 0];
+		if (target?.disabled) controls?.[dir > 0 ? 0 : 1].focus();
+		else target?.focus();
+	}
 	const description =
-		`${toolCount} community-made shortcuts through LaTale builds, equipment, runestones, enhancements, earnings, quests, stories, events, sales, and inventory upgrades.`;
+		'English tools for Global LaTale. Compare dungeon earnings, plan equipment and builds, track inventory rewards, and follow quests in English and Korean.';
 </script>
 
 <svelte:head>
-	<title>LaTale Tools — Adventurer's Dispatch</title>
+	<title>{title} · LaTale Tools</title>
 	<meta name="description" content={description} />
-	<meta property="og:title" content="LaTale Tools — Adventurer's Dispatch" />
+	<meta property="og:title" content="LaTale Tools · Tool Library" />
 	<meta property="og:description" content={description} />
 	<meta property="og:type" content="website" />
-	<meta property="og:image" content={`${page.url.origin}${asset('/og.png')}`} />
-	<meta property="og:image:width" content="1731" />
-	<meta property="og:image:height" content="909" />
+	<meta property="og:image" content={page.url.origin + '/art/starfall.webp'} />
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content="LaTale Tools — Adventurer's Dispatch" />
+	<meta name="twitter:title" content="LaTale Tools" />
 	<meta name="twitter:description" content={description} />
-	<meta name="twitter:image" content={`${page.url.origin}${asset('/og.png')}`} />
+	<meta name="twitter:image" content={page.url.origin + '/art/starfall.webp'} />
 </svelte:head>
 
-<main class="dispatch">
-	<div class="poster">
-		<div class="metadata-rail">
-			<span>LaTale Tools / Adventurer's Dispatch</span>
-			<span>Vol. 01 · {utilityCount} Utilities · <i></i> Status: online</span>
-		</div>
+<div class="library" class:category={!!category}>
+	<header
+		class="banner"
+		style:--picture={category
+			? 'url(/art/' +
+				(category.id === 'quests'
+					? 'Door_of_Dreams'
+					: category.id === 'character'
+						? 'moon17'
+						: 'moon18') +
+				'.jpg)'
+			: undefined}
+	>
+		<p class="eyeline">
+			<span aria-hidden="true">✦</span>
+			{#if filtered}<a href={resolve('/')}>Tool Library</a> / {tools.length} tools{:else}Global
+				LaTale <i class="sheen" aria-hidden="true"></i>{/if}
+		</p>
+		<h1>{title}<span class="sparks" aria-hidden="true">✦</span></h1>
+		<button class="searchbox" onclick={() => (library.dialog = 'search')} aria-haspopup="dialog">
+			<Search size={22} />Search tools and guides… <kbd>Ctrl K</kbd>
+		</button>
+	</header>
 
-		<section class="hero" aria-labelledby="dispatch-title">
-			<div class="hero-copy">
-				<div class="registration-marks" aria-hidden="true"><span>+</span><span>+</span></div>
-				<p class="kicker">Community toolkit / Global service</p>
-				<h1 id="dispatch-title">A better way<br />through <em>LaTale.</em></h1>
-				<p class="lede">
-					Damage models, runestones, enhancement plans, Ely routes, quests, stories, rewards, and inventory—{toolCount} ways to
-					spend less time guessing.
-				</p>
-				<div class="actions">
-					<a class="action-primary" href={resolve('/scenario')}>
-						Open the scenario guide <ArrowRightIcon aria-hidden="true" />
-					</a>
-					<a class="action-secondary" href="#switchboard">View all {utilityCount} routes</a>
+	<div class="catalog">
+		{#if !filtered && recent.length}
+			<section aria-labelledby="resume">
+				<div class="section-title">
+					<h2 id="resume">Continue <i class="sheen" aria-hidden="true"></i></h2>
+					<a href={resolve('/?view=recent')}>View recent <ChevronRight size={15} /></a>
 				</div>
-				<div class="hero-note"><span>Read</span><span>Calculate</span><span>Rank</span></div>
+				<div class="recent">
+					{#each recent.slice(0, 3) as { tool, s } (tool.key)}
+						{@const guide = tool.category === 'quests'}
+						<a
+							class="pick"
+							class:guide
+							class:dungeon={tool.key === 'dungeon'}
+							href={resolve(tool.href) + toolSuffix(tool, s?.href)}
+						>
+							<b>{tool.label}</b>
+							{#if s}
+								<strong>
+									{s.title}{#if s.unit}<em> {s.unit}</em>{/if}
+								</strong>
+								{#if s.progress != null}<progress value={s.progress} max="100" aria-label={s.detail}
+									></progress>{:else}<small>{s.detail}</small>{/if}
+							{:else}<strong class="simple">{tool.description}</strong>{/if}
+							{#if tool.key === 'dungeon'}<img src="/art/nus.png" class="pet" alt="" />
+							{:else if guide && s?.image}<img src={s.image} class="actor" alt="" />
+							{:else if tool.key === 'inventory-expansion'}<img
+									src="/npc/1373.png"
+									class="sprout"
+									alt=""
+								/>
+							{:else}<div class="fallback"><ToolArt {tool} size="100%" /></div>{/if}
+						</a>
+					{/each}
+				</div>
+			</section>
+		{/if}
+		<section aria-labelledby="library-heading">
+			<div class="section-title shelf">
+				<h2 id="library-heading">
+					{filtered ? 'Tools' : 'All tools'}<span class="count">{visible.length}</span>
+				</h2>
+				<div class="filters">
+					<label>
+						<select
+							aria-label="Browse tools"
+							value={filtered ? view : ''}
+							onchange={(e) =>
+								goto(resolve(e.currentTarget.value ? `/?view=${e.currentTarget.value}` : '/'))}
+						>
+							<option value="">All categories</option>
+							<option value="favorites">Favorites</option><option value="recent">Recent</option>
+							{#each categories as cat (cat.id)}<option value={cat.id}>{cat.label}</option>{/each}
+						</select><ChevronDown size={15} />
+					</label>
+					<div class="switcher" role="group" aria-label="Library view">
+						<button
+							aria-pressed={!library.grid}
+							aria-label="List view"
+							onclick={() => setGrid(false)}
+						>
+							<List size={19} />
+						</button>
+						<button
+							aria-pressed={library.grid}
+							aria-label="Grid view"
+							onclick={() => setGrid(true)}
+						>
+							<LayoutGrid size={17} />
+						</button>
+					</div>
+				</div>
 			</div>
-
-			<div class="roster" aria-label="LaTale character roster">
-				<div class="roster-label">Party select / 09</div>
-				{#each portraits as portrait (portrait)}
-					<div class="portrait-cell">
-						<img src={`/npc/${portrait}.png`} alt="" />
+			{#if view === 'favorites' && visible.length > 1}<p class="how">
+					Use the arrows to reorder your sidebar.
+				</p>{/if}
+			<div class="tools" class:tiles={library.grid} class:sorted={view === 'favorites'}>
+				{#each visible as tool, i (tool.key)}
+					{@const s = recent.find((a) => a.tool === tool)?.s}
+					<div class="entry">
+						<a
+							href={resolve(tool.href) + toolSuffix(tool, view === 'recent' ? s?.href : undefined)}
+						>
+							<ToolArt {tool} /><span>
+								<b>{tool.label}</b><small>
+									{view === 'recent' && s
+										? s.progress != null
+											? s.detail
+											: [s.unit ? s.title + ' ' + s.unit : s.title, s.detail]
+													.filter(Boolean)
+													.join(' · ')
+										: tool.description}
+								</small>
+							</span>
+						</a>
+						{#if view === 'favorites' && visible.length > 1}
+							<div class="sort" id={'sort-' + tool.key}>
+								<button
+									disabled={!i}
+									aria-label={'Move ' + tool.label + ' up'}
+									onclick={() => moveFavorite(i, -1)}
+								>
+									↑
+								</button>
+								<button
+									disabled={i === visible.length - 1}
+									aria-label={'Move ' + tool.label + ' down'}
+									onclick={() => moveFavorite(i, 1)}
+								>
+									↓
+								</button>
+							</div>
+						{/if}
+						<Favorite {tool} />
 					</div>
 				{/each}
-				<div class="roster-ribbon">Adventurer's<br />dispatch</div>
-				<div class="stats-ticket">
-					<div><strong>143</strong><span>Scenarios</span></div>
-					<div><strong>863</strong><span>Steps</span></div>
-					<div><strong>4</strong><span>Chapters</span></div>
-				</div>
 			</div>
-		</section>
-
-		<div class="index-rail">
-			<h2 id="switchboard-title">Choose a route</h2>
-			<p>{utilityCount} shortcuts through the game <span>→</span></p>
-		</div>
-
-		<section id="switchboard" class="switchboard" aria-labelledby="switchboard-title">
-			<a class="route route-earnings" href={resolve('/dungeon-earnings')}>
-				<div class="route-head"><strong>01</strong><CircleDollarSignIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Dungeon earnings</h3>
-					<p>Turn clear time into net Ely/hour.</p>
+			{#if !visible.length && library.ready}
+				<div class="empty">
+					<img src="/art/priring.png" alt="" />
+					<h3>
+						{view === 'favorites'
+							? 'Your favorite tools go here'
+							: library.history
+								? 'No recent tools yet'
+								: 'History is off'}
+					</h3>
+					<p>
+						{view === 'favorites'
+							? 'Star a tool to pin it to the sidebar.'
+							: library.history
+								? 'Open a tool to pick up where you left off.'
+								: 'You can enable recent tools in Settings.'}
+					</p>
+					<Button href={resolve('/')}>Browse the library</Button>
 				</div>
-				<div class="route-meta"><span>D4 + D5 · market overrides</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-sale" href={resolve('/flash-sale')}>
-				<div class="route-head"><strong>02</strong><PercentIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Flash sale ranking</h3>
-					<p>Verified Ely returned for every LTC.</p>
-				</div>
-				<div class="route-meta"><span>Per-cycle ranks · personal view</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-event" href={resolve('/event-exchange')}>
-				<div class="route-head"><strong>03</strong><ShoppingBasketIcon aria-hidden="true" /></div>
-				<div class="event-copy">
-					<h3>Event exchange</h3>
-					<p>Rank every reward before spending points.</p>
-				</div>
-				<div class="item-strip" aria-hidden="true">
-					<img src="/items/event-exchange/current/stage-5-slot-1.png" alt="" />
-					<img src="/items/event-exchange/current/stage-5-slot-2.png" alt="" />
-					<img src="/items/event-exchange/current/stage-5-slot-3.png" alt="" />
-					<img src="/items/event-exchange/current/stage-5-slot-7.png" alt="" />
-				</div>
-				<div class="route-meta"><span>5 stages · current event</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-story" href={resolve('/scenario')}>
-				<div class="route-head"><strong>04</strong><BookOpenTextIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Scenario guide</h3>
-					<p>Find every quest, route, and required item.</p>
-				</div>
-				<div class="route-meta"><span>143 scenarios · 863 steps</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-spec" href={resolve('/spec-analyzer')}>
-				<div class="route-head"><strong>05</strong><ScanSearchIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Specification analyzer</h3>
-					<p>Model damage. Compare enchants.</p>
-				</div>
-				<div class="route-meta"><span>7 dungeons · damage efficiency</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-script" href={resolve('/scenario-script')}>
-				<div class="route-head"><strong>06</strong><ScrollTextIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Scenario script</h3>
-					<p>Read the story, one conversation at a time.</p>
-				</div>
-				<div class="route-meta"><span>English dialogue · 4 chapters</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-inventory" href={resolve('/inventory-expansion')}>
-				<div class="route-head"><strong>07</strong><PackagePlusIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Inventory expansion</h3>
-					<p>Find expansion bags and track your rewards.</p>
-				</div>
-				<div class="route-meta"><span>137 sources · saved checklist</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-equipment" href={resolve('/equipment-score')}>
-				<div class="route-head"><strong>08</strong><ScaleIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Equipment score</h3>
-					<p>Compare your equipment with weighted options.</p>
-				</div>
-				<div class="route-meta"><span>16 equipment types · wiki weights</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-enhancement" href={resolve('/enhancement-calculator')}>
-				<div class="route-head"><strong>09</strong><HammerIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Enhancement calculator</h3>
-					<p>Plan enhancement materials, dungeon runs, and costs.</p>
-				</div>
-				<div class="route-meta"><span>Equipment upgrades · wiki data</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
-
-			<a class="route route-runestone" href={resolve('/runestone')}>
-				<div class="route-head"><strong>10</strong><GemIcon aria-hidden="true" /></div>
-				<div>
-					<h3>Runestone</h3>
-					<p>Choose your runes and find your build’s tier.</p>
-				</div>
-				<div class="route-meta"><span>30 runes · 8 slots · double-score bonus</span><ArrowRightIcon aria-hidden="true" /></div>
-			</a>
+			{/if}
 		</section>
 	</div>
-</main>
+</div>
 
 <style>
-	.dispatch {
-		min-height: calc(100vh - 3.5rem);
-		background-color: #f1f3f1;
-		background-image: radial-gradient(rgb(24 41 34 / 8%) 0.65px, transparent 0.75px);
-		background-size: 8px 8px;
-		color: #17180f;
+	.library {
+		max-width: 1640px;
+		margin: auto;
 	}
-
-	.poster {
-		width: min(100%, 1120px);
-		margin: 0 auto;
-		padding: 18px 28px 28px;
+	.banner {
+		padding: 49px var(--g) 0;
+		height: 275px;
+		background:
+			linear-gradient(
+				0deg,
+				var(--bg),
+				color-mix(in srgb, var(--bg) 50%, transparent) 12%,
+				transparent 31%
+			),
+			linear-gradient(90deg, #14162f 0% 16%, #141732e0 25%, #13142c22 65%, transparent 80%),
+			var(--picture, url(/art/starfall.webp)) right top/83% auto no-repeat,
+			#151832;
+		color: white;
 	}
-
-	.metadata-rail,
-	.index-rail,
-	.route-head,
-	.route-meta,
-	.stats-ticket,
-	.hero-note {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		text-transform: uppercase;
+	.category .banner {
+		height: 223px;
+		padding-top: 33px;
+		background-size:
+			auto,
+			auto,
+			74% auto;
+		background-position:
+			center,
+			center,
+			right 22%;
+		background-image:
+			linear-gradient(0deg, var(--bg), transparent 34%),
+			linear-gradient(90deg, #151832 28%, #151832df 40%, transparent 84%), var(--picture);
 	}
-
-	.metadata-rail {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		height: 28px;
-		border-top: 2px solid #17180f;
-		border-bottom: 1px solid #17180f;
-		font-size: 9px;
-		font-weight: 750;
-		letter-spacing: 0.15em;
-	}
-
-	.metadata-rail i {
-		display: inline-block;
-		width: 7px;
-		height: 7px;
-		margin: 0 3px 0 1px;
-		border: 1px solid #17180f;
-		border-radius: 50%;
-		background: #d7ff4f;
-		box-shadow: 0 0 0 2px rgb(215 255 79 / 38%);
-	}
-
-	.hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1.4fr) minmax(390px, 0.9fr);
-		min-height: 368px;
-		margin-top: 10px;
-		border: 2px solid #17180f;
-		background: #ffffff;
-		box-shadow: 6px 6px 0 #17180f;
-	}
-
-	.hero-copy {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		overflow: hidden;
-		padding: 30px 38px 28px;
-		border-right: 2px solid #17180f;
-	}
-
-	.hero-copy::before {
-		position: absolute;
-		top: -88px;
-		right: -125px;
-		width: 280px;
-		aspect-ratio: 1;
-		border: 2px solid #17180f;
-		border-radius: 50%;
-		background: #d7ff4f;
-		content: '';
-	}
-
-	.registration-marks {
-		position: absolute;
-		top: 10px;
-		right: 11px;
-		left: 11px;
-		display: flex;
-		justify-content: space-between;
-		font-family: ui-monospace, monospace;
-		font-size: 15px;
-		font-weight: 800;
-	}
-
-	.kicker {
-		position: relative;
-		z-index: 1;
-		margin: 0 0 13px;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 9px;
-		font-weight: 800;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-	}
-
-	h1,
-	h2,
-	h3,
-	p {
-		margin-top: 0;
-	}
-
 	h1 {
-		position: relative;
-		z-index: 1;
-		max-width: 610px;
-		margin-bottom: 13px;
-		font-size: clamp(3.9rem, 5.1vw, 4.9rem);
-		font-weight: 880;
-		letter-spacing: -0.075em;
-		line-height: 0.82;
-		text-transform: uppercase;
+		font: 630 67px/1.08 var(--font-display);
+		letter-spacing: -0.05em;
+		margin: 8px 0 23px;
+		text-shadow: 0 2px 12px #0e1320a1;
 	}
-
-	h1 em {
-		color: #2939d6;
-		font-style: normal;
-		-webkit-text-stroke: 1.5px #17180f;
-		text-shadow: 3px 3px 0 #d7ff4f;
+	.category h1 {
+		font-size: 52px;
+		margin: 6px 0 18px;
 	}
-
-	.lede {
-		position: relative;
-		z-index: 1;
-		max-width: 520px;
-		margin-bottom: 18px;
-		font-size: 13px;
-		font-weight: 520;
-		line-height: 1.5;
-	}
-
-	.actions {
-		position: relative;
-		z-index: 1;
+	.eyeline {
+		line-height: 1.4;
 		display: flex;
 		align-items: center;
-		gap: 19px;
+		gap: 10px;
+		color: #ffda8d;
+		letter-spacing: 0.16em;
 	}
-
-	.action-primary,
-	.action-secondary,
-	.route {
-		outline-color: #2939d6;
-		outline-offset: 4px;
+	.eyeline a:hover {
+		text-decoration: underline;
 	}
-
-	.action-primary {
-		display: inline-flex;
-		align-items: center;
-		gap: 13px;
-		min-height: 38px;
-		padding: 0 14px;
-		border: 2px solid #17180f;
-		background: #17180f;
-		color: #fffdf7;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 9px;
-		font-weight: 800;
-		letter-spacing: 0.1em;
-		text-decoration: none;
-		text-transform: uppercase;
-	}
-
-	.action-primary :global(svg) {
-		width: 14px;
-	}
-
-	.action-secondary {
-		color: #17180f;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 9px;
-		font-weight: 800;
-		letter-spacing: 0.1em;
-		text-decoration-thickness: 2px;
-		text-underline-offset: 5px;
-		text-transform: uppercase;
-	}
-
-	.hero-note {
-		position: absolute;
-		right: 18px;
-		bottom: 10px;
-		display: flex;
-		gap: 12px;
-		font-size: 7px;
-		font-weight: 800;
-		letter-spacing: 0.1em;
-	}
-
-	.hero-note span::before {
-		margin-right: 4px;
-		color: #ff6257;
-		content: '/';
-	}
-
-	.roster {
-		position: relative;
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		grid-template-rows: repeat(3, 1fr);
-		min-width: 0;
-		overflow: hidden;
-		background: #2939d6;
-	}
-
-	.roster::before {
-		position: absolute;
-		z-index: 1;
-		top: 44px;
-		left: 39px;
-		width: 200px;
-		aspect-ratio: 1;
-		border: 2px solid #17180f;
-		border-radius: 50%;
-		background: #d7ff4f;
-		mix-blend-mode: screen;
-		content: '';
-	}
-
-	.roster-label {
-		position: absolute;
-		z-index: 5;
-		top: 8px;
-		left: 8px;
-		padding: 4px 6px;
-		border: 1px solid #17180f;
-		background: #ffffff;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 7px;
-		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	.portrait-cell {
-		position: relative;
-		z-index: 2;
-		display: grid;
-		place-items: end center;
-		min-width: 0;
-		overflow: visible;
-		border-right: 1px solid #17180f;
-		border-bottom: 1px solid #17180f;
-	}
-
-	.portrait-cell:nth-child(3n + 1) {
-		background: rgb(255 98 87 / 42%);
-	}
-
-	.portrait-cell:nth-child(3n + 2) {
-		background: rgb(200 184 255 / 48%);
-	}
-
-	.portrait-cell:nth-child(4n + 1) {
-		background: rgb(215 255 79 / 46%);
-	}
-
-	.portrait-cell img {
-		position: relative;
-		z-index: 2;
-		width: 104px;
-		height: 104px;
-		object-fit: contain;
-		filter: drop-shadow(3px 3px 0 rgb(23 24 15 / 38%));
-	}
-
-	.portrait-cell:nth-of-type(even) img {
-		transform: translateY(6px) scale(1.08);
-	}
-
-	.roster-ribbon {
-		position: absolute;
-		z-index: 6;
-		top: 54px;
-		right: -34px;
-		transform: rotate(90deg);
-		border: 2px solid #17180f;
-		padding: 5px 25px;
-		background: #ff6257;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 7px;
-		font-weight: 850;
-		letter-spacing: 0.12em;
-		line-height: 1.1;
-		text-align: center;
-		text-transform: uppercase;
-	}
-
-	.stats-ticket {
-		position: absolute;
-		z-index: 7;
-		right: 10px;
-		bottom: 9px;
-		left: 10px;
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		border: 2px solid #17180f;
-		background: #ffffff;
-		box-shadow: 3px 3px 0 #17180f;
-	}
-
-	.stats-ticket > div {
-		display: flex;
-		flex-direction: column;
-		padding: 7px 9px;
-		border-right: 1px solid #17180f;
-	}
-
-	.stats-ticket > div:last-child {
-		border-right: 0;
-	}
-
-	.stats-ticket strong {
-		font-size: 14px;
-		font-weight: 900;
+	.eyeline span {
+		font-size: 16px;
 		line-height: 1;
 	}
-
-	.stats-ticket span {
-		margin-top: 3px;
-		font-size: 6px;
-		font-weight: 750;
-		letter-spacing: 0.1em;
+	.eyeline .sheen {
+		color: inherit;
 	}
-
-	.index-rail {
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		height: 48px;
-		padding: 8px 1px 6px;
-		border-bottom: 2px solid #17180f;
-	}
-
-	.index-rail h2,
-	.index-rail p {
-		margin: 0;
-	}
-
-	.index-rail h2 {
-		font-size: 13px;
-		font-weight: 900;
-		letter-spacing: 0.13em;
-	}
-
-	.index-rail p {
-		font-size: 8px;
-		font-weight: 750;
-		letter-spacing: 0.12em;
-	}
-
-	.index-rail p span {
-		margin-left: 9px;
-		font-size: 15px;
-	}
-
-	.switchboard {
-		display: grid;
-		grid-template-columns: repeat(12, 1fr);
-		grid-auto-rows: minmax(146px, auto);
-		gap: 8px;
-		padding-top: 8px;
-	}
-
-	.route {
+	.sparks {
+		font: 26px/1 serif;
 		position: relative;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		overflow: hidden;
-		border: 2px solid #17180f;
-		padding: 12px 13px 10px;
-		color: #17180f;
-		text-decoration: none;
-		transition: box-shadow 150ms ease, transform 150ms ease;
+		color: #ffda8d;
+		display: inline-block;
+		vertical-align: middle;
+		margin-left: 14px;
 	}
-
-	.route:hover {
-		transform: translate(-3px, -3px);
-		box-shadow: 5px 5px 0 #17180f;
+	.sparks:before,
+	.sparks:after {
+		content: '✦';
+		position: absolute;
+		left: 20px;
+		top: -6px;
+		font-size: 12px;
 	}
-
-	.route:hover .route-meta :global(svg) {
-		transform: translateX(4px);
+	.sparks:after {
+		top: 21px;
+		font-size: 9px;
 	}
-
-	.route h3 {
-		max-width: 330px;
-		margin-bottom: 4px;
-		font-size: 21px;
-		font-weight: 820;
-		letter-spacing: -0.055em;
-		line-height: 0.95;
-	}
-
-	.route p {
-		margin-bottom: 0;
-		font-size: 11px;
-		font-weight: 550;
-		line-height: 1.35;
-	}
-
-	.route-head,
-	.route-meta {
+	.searchbox {
 		display: flex;
 		align-items: center;
+		gap: 12px;
+		width: min(450px, 100%);
+		height: 52px;
+		border-radius: 15px;
+		padding: 0 15px 0 18px;
+		background: #1c2039ef;
+		border: 1px solid #62648a;
+		color: #c5cce9;
+		font-size: 16px;
+		box-shadow:
+			0 5px 16px #03061924,
+			inset 0 1px #d0d7ff0a;
+		transition:
+			background 0.18s,
+			border 0.18s;
+	}
+	.searchbox:hover {
+		border-color: #cab3ff;
+		background: #242846;
+	}
+	.searchbox kbd {
+		font:
+			600 12px 'DM Sans Variable',
+			sans-serif;
+		margin-left: auto;
+		color: #c5cce9;
+		border-color: #545776;
+		background: #ffffff08;
+		padding: 3px 9px;
+	}
+	.catalog {
+		padding: 0 var(--g) 32px;
+		margin-top: -7px;
+	}
+	section + section {
+		margin-top: 30px;
+	}
+	.section-title,
+	.section-title a,
+	h2,
+	.filters,
+	.switcher,
+	.entry,
+	.entry a,
+	.sort {
+		display: flex;
+		align-items: center;
+	}
+	.section-title {
 		justify-content: space-between;
+		gap: 10px;
+		margin-bottom: 15px;
 	}
-
-	.route-head strong {
-		font-size: 26px;
-		font-weight: 930;
-		letter-spacing: -0.08em;
-		line-height: 0.8;
+	.section-title a {
+		gap: 6px;
+		color: var(--lit);
+		font-size: 14px;
 	}
-
-	.route-head :global(svg) {
-		width: 18px;
-		height: 18px;
-		stroke-width: 2.2;
+	.section-title a:hover {
+		text-decoration: underline;
 	}
-
-	.route-meta {
+	h2 {
+		font-size: 22px;
+		font-weight: 710;
+		gap: 14px;
+		letter-spacing: -0.035em;
+	}
+	.shelf {
+		margin-bottom: 10px;
+	}
+	.recent {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px;
+	}
+	.pick {
 		position: relative;
-		z-index: 2;
-		font-size: 7px;
-		font-weight: 800;
-		letter-spacing: 0.08em;
+		min-height: 143px;
+		border: 1px solid #414b70;
+		border-radius: 17px;
+		overflow: hidden;
+		background:
+			radial-gradient(ellipse at 87% 50%, #6d657556, transparent 60%),
+			linear-gradient(120deg, #212946, #243751);
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		padding: 17px 21px;
+		color: white;
+		isolation: isolate;
+		transition:
+			transform 0.18s,
+			border 0.18s;
 	}
-
-	.route-meta :global(svg) {
-		width: 13px;
-		height: 13px;
-		transition: transform 150ms ease;
+	.pick.guide {
+		background:
+			linear-gradient(90deg, #142839 6%, #12283ad4 55%, #1e324b33 87%),
+			url(/art/Door_of_Dreams.jpg) right top/185% auto;
+		border-color: #355969;
 	}
-
-	.route-spec {
-		grid-column: span 4;
-		background: #2939d6;
-		color: #fffdf7;
+	.pick.dungeon {
+		border-color: #554787;
+		background:
+			linear-gradient(90deg, #30264e 0%, #2b2547e6 37%, #35275450 95%),
+			linear-gradient(0deg, #34236475, #5338a450),
+			url(/art/bg_map4.jpg) 68% 13%/248% auto;
 	}
-
-	.route-earnings {
-		grid-column: span 4;
-		background: #d7ff4f;
+	.pick:hover {
+		border-color: #a191d4;
+		transform: translateY(-2px);
 	}
-
-	.route-story {
-		grid-column: span 4;
-		background: #17180f;
-		color: #fffdf7;
+	.pick b {
+		font-weight: 650;
+		color: #e1e4ff;
+		text-shadow: 0 1px 4px #171431;
 	}
-
-	.route-event {
-		grid-column: span 4;
-		background: #ff6257;
+	.pick strong {
+		font-size: 31px;
+		letter-spacing: -0.045em;
+		line-height: 1.1;
+		margin: 13px 0 6px;
+		font-weight: 730;
+		max-width: 76%;
+		overflow-wrap: anywhere;
 	}
-
-	.route-sale {
-		grid-column: span 4;
-		background: #c8b8ff;
+	.pick em {
+		font:
+			550 17px 'DM Sans Variable',
+			sans-serif;
+		letter-spacing: -0.02em;
+		color: #dad9f4;
 	}
-
-	.route-script {
-		grid-column: span 4;
-		background: #f3e9d8;
+	.pick.guide strong {
+		font: 600 31px/1.06 var(--font-display);
 	}
-
-	.route-inventory {
-		grid-column: span 4;
-		background: #ddf0f1;
+	.pick strong.simple {
+		font: 600 21px/1.15 var(--font-display);
+		letter-spacing: -0.015em;
+		max-width: 65%;
 	}
-
-	.route-equipment {
-		grid-column: span 4;
-		background: #f3e6cf;
+	.pick small {
+		color: #cbd2ef;
+		max-width: 78%;
+		text-shadow: 0 1px 3px #171431;
 	}
-
-	.route-enhancement {
-		grid-column: span 4;
-		background: #f5dfd3;
+	.pick img,
+	.fallback {
+		position: absolute;
+		z-index: -1;
+		filter: drop-shadow(0 4px 13px #110f3c55);
+		width: 30%;
+		right: 5%;
+		bottom: 9%;
+		transition: transform 0.25s;
 	}
-
-	.route-runestone {
-		grid-column: span 4;
-		background: #eae3f4;
+	.pick:hover img,
+	.pick:hover .fallback {
+		transform: translateY(-3px) rotate(3deg);
 	}
-
-	.event-copy {
+	.pick .pet {
+		width: 41%;
+		bottom: -16px;
+		right: -6px;
+	}
+	.pick .actor {
+		width: 31%;
+		bottom: -5px;
+	}
+	.pick progress {
+		width: 54%;
+		height: 6px;
+		border: none;
+		border-radius: 6px;
+		overflow: hidden;
+		margin-top: 7px;
+		background: #535771;
+		accent-color: #7de4c4;
+	}
+	progress::-webkit-progress-bar {
+		background: #535771;
+	}
+	progress::-webkit-progress-value {
+		background: #7de4c4;
+	}
+	progress::-moz-progress-bar {
+		background: #7de4c4;
+	}
+	.count {
+		font-size: 14px;
+		padding: 3px 8px;
+		border-radius: 7px;
+		letter-spacing: 0;
+		color: var(--lit);
+		background: var(--tint);
+	}
+	label {
+		display: flex;
+		align-items: center;
 		position: relative;
-		z-index: 2;
-		max-width: calc(100% - 90px);
 	}
-
-	.item-strip {
+	select {
+		appearance: none;
+		field-sizing: content;
+		max-width: 157px;
+		height: 37px;
+		border-radius: 9px;
+		border: 1px solid var(--control);
+		background: var(--ui);
+		color: var(--ink);
+		padding: 0 32px 0 13px;
+		font-size: 14px;
+		font-weight: 530;
+	}
+	select:hover {
+		border-color: var(--lit);
+	}
+	label :global(svg) {
 		position: absolute;
 		right: 10px;
-		bottom: 28px;
-		display: flex;
-		transform: rotate(-3deg);
+		pointer-events: none;
 	}
-
-	.item-strip img {
-		width: 26px;
-		height: 26px;
-		margin-left: -7px;
-		border: 2px solid #17180f;
-		background: #ffffff;
-		box-shadow: 2px 2px 0 #17180f;
-		object-fit: contain;
+	.filters {
+		gap: 16px;
 	}
-
-	@media (max-width: 1100px) {
-		.switchboard {
-			grid-template-columns: repeat(2, 1fr);
-		}
-
-		.route {
-			grid-column: span 1;
-		}
-
-		.event-copy {
-			max-width: 58%;
-		}
-
-		.item-strip {
-			right: 16px;
-			bottom: 36px;
-		}
-
-		.item-strip img {
-			width: 30px;
-			height: 30px;
-			margin-left: -6px;
-		}
+	.switcher {
+		gap: 3px;
+		position: relative;
+		padding-left: 16px;
 	}
-
-	@media (max-width: 1000px) {
-		.poster {
-			padding-inline: 20px;
-		}
-
-		.hero {
-			grid-template-columns: 1.2fr 0.8fr;
-		}
-
-		.hero-copy {
-			padding-inline: 28px;
-		}
-
-		.portrait-cell img {
-			width: 92px;
-			height: 92px;
-		}
+	.switcher:before {
+		content: '';
+		position: absolute;
+		left: 0;
+		height: 18px;
+		width: 1px;
+		background: var(--control);
 	}
-
-	@media (max-width: 800px) {
-		.metadata-rail {
-			height: auto;
-			padding: 8px 0;
-		}
-
-		.hero {
-			grid-template-columns: 1fr;
-		}
-
-		.hero-copy {
-			min-height: 390px;
-			border-right: 0;
-			border-bottom: 2px solid #17180f;
-		}
-
-		.roster {
-			min-height: 330px;
-		}
-
-		.switchboard {
-			grid-template-columns: repeat(2, 1fr);
-		}
-
-		.route {
-			grid-column: span 1;
-			min-height: 175px;
-		}
+	.switcher button,
+	.sort button {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 8px;
+		color: var(--muted);
 	}
-
-	@media (max-width: 560px) {
-		.metadata-rail,
-		.actions {
+	.switcher button[aria-pressed='true'] {
+		background: var(--shade);
+		color: var(--lit);
+	}
+	.switcher button:hover,
+	.sort button:not(:disabled):hover {
+		color: var(--ink);
+		background: var(--hover);
+	}
+	.tools {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 44px;
+	}
+	.entry {
+		gap: 6px;
+		border-top: 1px solid var(--line);
+		position: relative;
+	}
+	.entry:hover {
+		background: linear-gradient(90deg, transparent, var(--hover) 52%, transparent);
+	}
+	.entry a {
+		min-height: 77px;
+		flex: 1;
+		gap: 18px;
+		padding: 9px 0 9px 5px;
+		font-size: 52px;
+		border-radius: 9px;
+		min-width: 0;
+	}
+	.entry :global(.treasure) {
+		transition: transform 0.2s;
+	}
+	.entry a:hover :global(.treasure) {
+		transform: translateY(-2px) rotate(-6deg);
+	}
+	.entry a:hover b {
+		color: var(--lit);
+	}
+	.entry a span {
+		font-size: 17px;
+		letter-spacing: -0.02em;
+		overflow-wrap: anywhere;
+	}
+	.entry b {
+		font-weight: 660;
+	}
+	.entry small {
+		display: block;
+		font-size: 14px;
+		color: var(--soft);
+		font-weight: 470;
+		margin-top: 3px;
+		letter-spacing: -0.01em;
+	}
+	@media (min-width: 761px) {
+		.tools.tiles {
+			grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+			gap: 14px;
+		}
+		.tiles .entry {
+			border: 1px solid var(--panel-stroke);
+			border-radius: 14px;
+			background: var(--ui);
 			align-items: flex-start;
-			flex-direction: column;
-			gap: 8px;
+			padding: 6px;
 		}
-
-		.index-rail {
-			align-items: center;
-			height: auto;
-			min-height: 48px;
+		.tiles .entry a {
+			flex-direction: column;
+			align-items: flex-start;
+			padding: 11px 8px 16px;
 			gap: 12px;
 		}
-
-		.index-rail p {
-			margin-left: auto;
-			text-align: right;
+		.tiles .entry:hover {
+			border-color: var(--lit);
 		}
-
-		.hero-copy {
-			padding-inline: 20px;
+		.tiles .entry > :global(button) {
+			position: absolute;
+			right: 6px;
+			top: 6px;
 		}
-
-		h1 {
-			font-size: 3.6rem;
-		}
-
-		.switchboard {
-			grid-template-columns: 1fr;
-		}
-
-		.route {
-			grid-column: span 1;
+		.tiles .sort {
+			position: absolute;
+			top: 9px;
+			right: 53px;
 		}
 	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.route,
-		.route-meta :global(svg) {
-			transition: none;
+	.sort button {
+		border: 1px solid var(--control);
+	}
+	.sort {
+		gap: 4px;
+	}
+	.sort button:disabled {
+		opacity: 0.3;
+	}
+	.how,
+	.empty p {
+		color: var(--soft);
+		font-size: 14px;
+		margin-bottom: 14px;
+	}
+	.empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		text-align: center;
+		padding: 42px 12px;
+	}
+	.empty img {
+		width: 78px;
+	}
+	@media (max-width: 1340px) {
+		.pick {
+			padding: 15px;
+			min-height: 132px;
+		}
+		.pick b {
+			font-size: 15px;
+		}
+		.pick strong,
+		.pick.guide strong {
+			font-size: 27px;
+		}
+		.pick em {
+			font-size: 15px;
+		}
+		.tools {
+			column-gap: 26px;
+		}
+		.entry small {
+			font-size: 13px;
+		}
+		.entry a {
+			gap: 14px;
+		}
+	}
+	@media (max-height: 850px) and (min-width: 761px) {
+		.banner {
+			height: 221px;
+			padding-top: 30px;
+		}
+		h1 {
+			font-size: 56px;
+			margin-bottom: 16px;
+		}
+		.searchbox {
+			height: 46px;
+			width: 400px;
+		}
+		.section-title {
+			margin-bottom: 10px;
+		}
+		.pick {
+			min-height: 118px;
+		}
+		.pick strong {
+			margin: 8px 0 5px;
+		}
+		section + section {
+			margin-top: 21px;
+		}
+		.entry a {
+			min-height: 67px;
+			gap: 14px;
+			font-size: 45px;
+		}
+		.entry a span {
+			font-size: 16px;
+		}
+		.entry small {
+			margin-top: 2px;
+		}
+	}
+	@media (min-width: 761px) and (max-width: 960px) {
+		.banner {
+			height: 222px;
+			padding-top: 37px;
+			background-size:
+				auto,
+				auto,
+				92% auto;
+		}
+		h1 {
+			font-size: 49px;
+		}
+		.searchbox {
+			width: 340px;
+		}
+		.entry a {
+			font-size: 42px;
+		}
+		.recent {
+			gap: 10px;
+		}
+		.pick b {
+			font-size: 14px;
+		}
+		.pick strong,
+		.pick.guide strong {
+			font-size: 23px;
+		}
+		.pick small {
+			font-size: 13px;
+		}
+		.tools {
+			column-gap: 18px;
+		}
+		.entry a span {
+			font-size: 16px;
+		}
+	}
+	@media (max-width: 760px) {
+		.banner,
+		.category .banner {
+			height: 210px;
+			padding-top: 38px;
+			background-image:
+				linear-gradient(0deg, var(--bg) 17%, transparent 56%),
+				linear-gradient(90deg, #171730 0%, #171730b0 32%, transparent 62%),
+				var(--picture, url(/art/starfall.webp));
+			background-size:
+				auto,
+				auto,
+				135% auto;
+			background-position:
+				center,
+				center,
+				51% 0%;
+		}
+		.category .banner {
+			background-position:
+				center,
+				center,
+				left 64px top 6%;
+		}
+		.eyeline {
+			font-size: 11px;
+			gap: 6px;
+		}
+		.eyeline .sheen,
+		.sparks,
+		.searchbox kbd {
+			display: none;
+		}
+		h1,
+		.category h1 {
+			font-size: clamp(32px, 9.65vw, 44px);
+			margin: 5px 0 39px;
+		}
+		.searchbox {
+			height: 45px;
+			font-size: 15px;
+			border-radius: 12px;
+			gap: 10px;
+			padding-inline: 14px;
+			border-color: #68688e;
+		}
+		.catalog {
+			margin-top: -2px;
+		}
+		.section-title {
+			margin-bottom: 11px;
+		}
+		.section-title a {
+			font-size: 13px;
+			gap: 3px;
+		}
+		h2 {
+			font-size: 20px;
+			gap: 10px;
+		}
+		.count {
+			font-size: 13px;
+		}
+		.recent {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 10px;
+		}
+		.pick:nth-child(n + 3) {
+			display: none;
+		}
+		.pick {
+			min-height: 124px;
+			border-radius: 13px;
+			padding: 11px;
+			justify-content: flex-start;
+		}
+		.pick b {
+			font-size: 14px;
+			font-weight: 680;
+		}
+		.pick strong,
+		.pick.guide strong {
+			font-size: 23px;
+			max-width: 100%;
+			margin: 10px 0 8px;
+		}
+		.pick.guide strong {
+			font-size: 20px;
+			line-height: 1;
+		}
+		.pick em {
+			font-size: 13px;
+		}
+		.pick small {
+			font-size: 12px;
+			margin-top: auto;
+			color: white;
+			max-width: none;
+		}
+		.pick.dungeon {
+			background-size:
+				auto,
+				auto,
+				337% auto;
+		}
+		.pick .pet {
+			width: 36%;
+			bottom: -4px;
+			right: -6px;
+		}
+		.pick .actor,
+		.pick .sprout,
+		.fallback {
+			width: 31%;
+			bottom: 2px;
+			right: 1px;
+			mask-image: linear-gradient(black 42%, transparent);
+		}
+		.pick:after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			z-index: -1;
+			background: linear-gradient(0deg, #1314359c, transparent 45%);
+		}
+		.pick.dungeon:after {
+			right: 20%;
+		}
+		.pick strong.simple {
+			font-size: 18px;
+		}
+		section + section {
+			margin-top: 22px;
+		}
+		.shelf {
+			margin-bottom: 7px;
+		}
+		.switcher {
+			display: none;
+		}
+		select {
+			height: 35px;
+			font-size: 13px;
+			padding-left: 10px;
+			max-width: 146px;
+		}
+		.tools {
+			display: block;
+		}
+		.entry a {
+			min-height: 69px;
+			padding-inline: 0;
+			gap: 13px;
+			font-size: 42px;
+		}
+		.entry a span {
+			font-size: 16px;
+		}
+		.entry small {
+			margin-top: 1px;
+		}
+		.sorted .entry a {
+			font-size: 32px;
+			gap: 8px;
+		}
+		.sorted .entry small {
+			display: none;
+		}
+	}
+	@media (max-width: 360px) {
+		.banner h1 {
+			margin-bottom: 44px;
+		}
+		.entry a {
+			font-size: 36px;
+			gap: 8px;
+		}
+		.entry small {
+			font-size: 12px;
+		}
+		.pick {
+			padding: 9px;
+		}
+		.pick b {
+			font-size: 13px;
+		}
+		.pick small {
+			font-size: 11px;
+		}
+		.pick strong {
+			font-size: 20px;
+		}
+	}
+	@media (min-width: 520px) and (max-width: 760px) {
+		.banner {
+			background-size:
+				auto,
+				auto,
+				114% auto;
+			background-position:
+				center,
+				center,
+				right 14%;
+		}
+		.pick .actor {
+			width: 24%;
 		}
 	}
 </style>

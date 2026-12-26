@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { restoreOverrides, reviewPrices } from '../src/routes/dungeon-earnings/prices.js';
 import test from 'node:test';
 
 import {
 	D5_MATERIAL_BONUS_RATE,
 	MARKET_SELLING_FEE_RATE,
 	calculateDungeonEarnings,
+	priceDungeonBuffs,
 	validateDungeonBuffSelection
 } from '../src/lib/dungeon-earnings.js';
 import {
@@ -14,6 +16,27 @@ import {
 	normalizeElyInput,
 	parseElyInput
 } from '../src/lib/ely.js';
+
+test('a draft price blocks only a relevant run and invalid legacy drafts never reload', () => {
+	const wings = 'wings-of-icarus-6-to-7';
+	const pleroma = 'pleroma-6-to-7';
+	const editable = new Set([wings, pleroma, 'premium-syrup']);
+	const saved = restoreOverrides({ [wings]: 'abc', [pleroma]: '9B', fixed: '3m', 'premium-syrup': '0' }, editable);
+	assert.deepEqual(saved, { [pleroma]: '9b', 'premium-syrup': '0' });
+
+	const inputs = { [wings]: 'abc', ...saved };
+	const review = reviewPrices(inputs, new Set([pleroma]));
+	assert.deepEqual(review.invalid, [wings]);
+	assert.deepEqual(review.blocking, []);
+	assert.equal(review.values[pleroma], 9_000_000_000);
+	assert.deepEqual(reviewPrices(inputs, new Set([wings])).blocking, [wings]);
+	const both = reviewPrices({ ...inputs, [pleroma]: 'oops' }, new Set([pleroma]), saved);
+	assert.deepEqual(both.persist, saved);
+	const corrected = reviewPrices({ [pleroma]: '', [wings]: '10B' }, new Set([wings]), saved);
+	assert.deepEqual(corrected.persist, { [wings]: '10b' });
+	assert.deepEqual(both.blocking, [pleroma]);
+	assert.deepEqual(both.invalid, [pleroma, wings]);
+});
 
 test('parses and formats compact Ely values', () => {
 	assert.equal(parseElyInput('2.5m'), 2_500_000);
@@ -494,6 +517,18 @@ test('calculates syrup duration cost and chooses the cheaper Advanced Premium so
 	});
 	assert.equal(directOverride.buffRows[0].unitPriceEly, 190_000_000);
 	assert.deepEqual(directOverride.overriddenPriceIds, ['advanced-premium-syrup']);
+});
+
+test('setup previews match the engine for every buff, including exclusive and unpriced options', () => {
+	const prices = new Map(snapshot.prices.map((price) => [price.itemId, price]));
+	const priceOverrides = { 'premium-syrup': 25, 'fixed-snapshot-price': 10 };
+	const preview = priceDungeonBuffs(catalog.buffs, prices, priceOverrides);
+	for (const row of preview.buffRows) {
+		const actual = calculate({ selectedBuffIds: [row.buffId], priceOverrides });
+		assert.deepEqual(row, actual.buffRows[0]);
+	}
+	assert.deepEqual(preview.missingBuffPriceIds, ['unpriced-buff-price']);
+	assert.deepEqual([...preview.buffOverrideIds], ['premium-syrup']);
 });
 
 test('uses fixed-zero and fixed snapshot prices without accepting overrides', () => {

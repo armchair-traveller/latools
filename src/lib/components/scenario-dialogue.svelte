@@ -8,7 +8,13 @@
 	import { scenarioScriptText, scriptSpeakerName } from '$lib/scenario-script.js';
 	import type { DialogueLine } from '$lib/scenario-script-types';
 
-	let { lines, speakers, playerName, language, sceneId }: {
+	let {
+		lines,
+		speakers,
+		playerName,
+		language,
+		sceneId
+	}: {
 		lines: DialogueLine[];
 		speakers: Record<string, number>;
 		playerName: string;
@@ -25,11 +31,11 @@
 			<li class="dialogue-entry">
 				{#if line.speaker}
 					<div class="spoken-line">
-						<Avatar.Root size="lg">
+						<Avatar.Root class="portrait">
 							{#if portraitId !== undefined}
 								<Avatar.Image src={`${base}/npc/${portraitId}.png`} alt="" loading="lazy" />
 							{/if}
-							<Avatar.Fallback>{speaker.slice(0, 2).toUpperCase()}</Avatar.Fallback>
+							<Avatar.Fallback class="bg-transparent text-white">{speaker.slice(0, 2).toUpperCase()}</Avatar.Fallback>
 						</Avatar.Root>
 						<div class="spoken-copy">
 							<p class="speaker-name">{speaker}</p>
@@ -42,7 +48,10 @@
 
 				{#if line.choices?.length}
 					<div class={cn('choices', depth >= 2 && 'deep-branch')}>
-						<p class="choice-label"><GitBranchIcon aria-hidden="true" /> {line.choices.length === 1 ? 'Your response' : `${line.choices.length} possible responses`}</p>
+						<p class="choice-label">
+							<GitBranchIcon aria-hidden="true" />
+							{line.choices.length === 1 ? 'Your response' : `${line.choices.length} possible responses`}
+						</p>
 						<ol class="choice-list">
 							{#each line.choices as choice, choiceIndex (`${line.id}-${choice.goto}-${choiceIndex}`)}
 								<li class="choice-branch">
@@ -53,7 +62,9 @@
 									{#if choice.lines?.length}
 										{@render dialogue(choice.lines, `${prefix}-${lineIndex}-choice-${choiceIndex}`, depth + 1)}
 									{:else}
-										<p class="repeated-dialogue"><Repeat2Icon aria-hidden="true" /> This response returns to an existing dialogue branch.</p>
+										<p class="repeated-dialogue">
+											<Repeat2Icon aria-hidden="true" /> This response returns to an existing dialogue branch.
+										</p>
 									{/if}
 								</li>
 							{/each}
@@ -70,26 +81,31 @@
 </div>
 
 <style>
-	.dialogue-list { display: flex; flex-direction: column; gap: 1.6rem; }
-	.dialogue-entry, .spoken-copy { min-width: 0; }
-	.spoken-line { display: flex; align-items: flex-start; gap: .9rem; }
-	.speaker-name { margin: .05rem 0 .4rem; font-size: .78rem; font-weight: 650; color: var(--foreground); }
-	.dialogue-text, .choice-text, .narration { white-space: pre-line; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.85; }
-	.narration { margin-block: .1rem; padding: .1rem 0 .1rem 1rem; border-left: 2px solid var(--border); color: var(--muted-foreground); font-style: italic; }
-	.choices { margin: 1.25rem 0 0 3.4rem; }
-	.choices.deep-branch { margin-left: 0; }
-	.choice-label { display: flex; align-items: center; gap: .45rem; margin-bottom: .9rem; font-size: .7rem; font-weight: 600; color: var(--muted-foreground); }
-	.choice-label :global(svg), .repeated-dialogue :global(svg) { width: .9rem; height: .9rem; flex-shrink: 0; }
-	.choice-list { display: flex; flex-direction: column; gap: 1.15rem; }
-	.choice-branch { padding-left: 1rem; border-left: 2px solid var(--border); }
-	.choice-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-	.choice-text { margin: .65rem 0 1rem; font-weight: 500; }
-	.repeated-dialogue { display: flex; align-items: flex-start; gap: .5rem; color: var(--muted-foreground); font-size: .72rem; line-height: 1.7; }
-	.repeated-dialogue :global(svg) { margin-top: .15rem; }
-	@media (max-width: 640px) {
-		.spoken-line { gap: .65rem; }
-		.choices { margin-left: .5rem; }
-		.choice-branch { padding-left: .65rem; }
-		.dialogue-text, .choice-text, .narration { font-size: .85rem; }
+	.dialogue-list { display:flex; flex-direction:column; gap:23px; }
+	.dialogue-entry,.spoken-copy { min-width:0; }
+	.spoken-line { display:flex; align-items:flex-start; gap:14px; }
+	.spoken-line :global(.portrait) { width:50px; height:50px; border:2px solid #a69cda; background:linear-gradient(135deg,#776795,#444476); }
+	.speaker-name { margin-bottom:4px; font-size:16px; font-weight:700; color:var(--lit); }
+	.dialogue-text,.choice-text,.narration { white-space:pre-line; overflow-wrap:anywhere; font-size:17px; line-height:1.66; max-width:65ch; text-wrap:pretty; }
+	.narration { padding:5px 0 5px 15px; border-left:2px solid var(--control); color:var(--soft); font:italic 500 21px/1.4 var(--font-italic); }
+	.choices { margin:19px 0 0 64px; }
+	.choices.deep-branch { margin-left:0; }
+	.choice-label,.repeated-dialogue { display:flex; align-items:center; gap:8px; color:var(--soft); font-size:13px; line-height:1.55; }
+	.choice-label { margin-bottom:11px; font-weight:600; }
+	.choice-label :global(svg),.repeated-dialogue :global(svg) { width:16px; height:16px; flex-shrink:0; }
+	.choice-list { display:flex; flex-direction:column; gap:16px; }
+	.choice-branch { padding:15px 17px; border-left:2px solid var(--lit); border-radius:0 12px 12px 0; background:linear-gradient(110deg,var(--tint),var(--ui)); }
+	.deep-branch .choice-branch { padding:10px 0 10px 12px; background:none; border-left-color:var(--control); }
+	.choice-heading { display:flex; white-space:nowrap; }
+	.choice-text { margin:7px 0 16px; font-weight:550; }
+	@container(max-width:620px) {
+		.dialogue-list { gap:17px; }
+		.spoken-line { gap:10px; }
+		.spoken-line :global(.portrait) { width:39px; height:39px; font-size:13px; }
+		.speaker-name { font-size:14px; }
+		.choices { margin-left:0; }
+		.choice-branch { padding:12px 9px; }
+		.dialogue-text,.choice-text { font-size:15px; }
+		.narration { font-size:18px; }
 	}
 </style>

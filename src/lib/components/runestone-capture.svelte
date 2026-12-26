@@ -201,6 +201,8 @@
 	}
 
 	async function readImage(file: File) {
+  const panel=fileInput?.closest('details');
+  if(panel)panel.open=true;
 		if (!file.type.startsWith('image/')) {
 			message = 'Choose an image file, such as a PNG or JPEG screenshot.';
 			return;
@@ -338,9 +340,9 @@
 	.capture-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 	.screenshot-drop-zone { display: flex; flex-direction: column; gap: 6px; padding: 13px 15px; border: 1px dashed var(--border); border-radius: 8px; font-size: 12px; line-height: 1.7; }
 	.screenshot-drop-zone.dragging { background: var(--route-soft); border-color: var(--route-accent); }
-	.capture-help, .privacy-note { color: var(--muted-foreground); font-size: 11px; line-height: 1.7; }
+	.capture-help, .privacy-note { color: var(--muted-foreground); font-size: 13px; line-height: 1.7; }
 	.capture-status { font-size: 12px; line-height: 1.7; }
-	.capture-preview { display: flex; width: 100%; min-width: 0; justify-content: center; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); }
+	.capture-preview { display: flex; width: 100%; min-width: 0; justify-content: center; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); }
 	.preview-media { position: relative; min-width: 0; max-width: 100%; max-height: 280px; }
 	.preview-media video, .preview-media img { display: block; width: 100%; height: 100%; object-fit: contain; }
 	.detected-ring { position: absolute; pointer-events: none; border: 2px solid var(--route-accent); border-radius: 8px; box-shadow: 0 0 0 1px var(--card); }

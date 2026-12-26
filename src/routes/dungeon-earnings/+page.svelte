@@ -1,33 +1,31 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
-	import AlertTriangleIcon from '@lucide/svelte/icons/triangle-alert';
-	import CircleDollarSignIcon from '@lucide/svelte/icons/circle-dollar-sign';
-	import Clock3Icon from '@lucide/svelte/icons/clock-3';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import Settings2Icon from '@lucide/svelte/icons/settings-2';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
-	import * as Alert from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
+	import Database from '@lucide/svelte/icons/database';
+	import Check from '@lucide/svelte/icons/check';
+	import CircleQuestion from '@lucide/svelte/icons/circle-question-mark';
+	import Info from '@lucide/svelte/icons/info';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import ToolTitle from '$lib/components/tool-title.svelte';
 	import * as Field from '$lib/components/ui/field';
-	import { Input } from '$lib/components/ui/input';
 	import * as InputGroup from '$lib/components/ui/input-group';
 	import * as Select from '$lib/components/ui/select';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import { Switch } from '$lib/components/ui/switch';
-	import * as Table from '$lib/components/ui/table';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { calculateDungeonEarnings } from '$lib/dungeon-earnings.js';
-	import {
-		formatCompactEly,
-		formatCompactElyAmount,
-		normalizeElyInput,
-		parseElyInput
-	} from '$lib/ely.js';
+	import { remember } from '$lib/library.svelte';
+	import { calculateDungeonEarnings, priceDungeonBuffs } from '$lib/dungeon-earnings.js';
+	import { restoreOverrides, reviewPrices } from './prices.js';
+	import Estimate from './estimate.svelte';
+	import Breakdown from './breakdown.svelte';
+	import PriceSheet from './price-sheet.svelte';
+	import { amount, quantity, routeLabel } from './display';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -53,6 +51,13 @@
 		overrides: Record<string, string>;
 	};
 
+	// Dungeon bosses from the Global scenario objectives and the script portrait index.
+	const portraits: Record<string, string> = {
+		pleroma: '/npc/1331.png',
+		emeraldia: '/npc/1401.png',
+		'wings-of-icarus': '/npc/1428.png',
+		'likimo-pelke': '/npc/1562.png'
+	};
 	const storageKey = 'latale-dungeon-earnings-v1';
 	const legacyStandardBuffIds = new Set([
 		'combat-elixir',
@@ -81,16 +86,16 @@
 	};
 	const exclusiveGroupCopy: Record<string, { title: string; description: string }> = {
 		'heroes-attack': {
-			title: "Hero's attack nostrums",
+			title: 'Hero’s nostrum',
 			description: "Choose the full Hero's Set or Attack Nostrum II by itself."
 		},
 		syrup: {
-			title: 'Syrups',
-			description: 'Choose one syrup. Advanced Premium uses the cheaper of its market price or two Premium Syrups.'
+			title: 'Syrup',
+			description:
+				'Choose one syrup. Advanced Premium uses the cheaper of its market price or two Premium Syrups.'
 		}
 	};
 	const emptyTime = (): TimeInput => ({ minutes: '', seconds: '' });
-	const decimalFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 	const dateFormatter = new Intl.DateTimeFormat('en-US', {
 		year: 'numeric',
 		month: 'short',
@@ -100,25 +105,28 @@
 	let selectedDungeonId = $state('pleroma');
 	let difficulty = $state<Difficulty>('D5');
 	let clearTimes = $state<Record<string, TimeInput>>({});
-	let selectedBuffIds = $state<string[]>([]);
 	let overrides = $state<Record<string, string>>({});
+	let drafts = $state<Record<string, string>>({});
 	let assumptionsOpen = $state(false);
+	let expanded = $state(false);
+	let tab = $state('hourly');
+	let basis = $state('hour');
+	let showTimeHelp = $state(false);
+	let info: HTMLDetailsElement;
+	let resetPending = $state(false);
 	let hydrated = $state(false);
 	let defaultDungeonId = $derived(
 		data.catalog.dungeons.some((dungeon) => dungeon.id === 'pleroma')
 			? 'pleroma'
-			: data.catalog.dungeons[0]?.id ?? ''
+			: (data.catalog.dungeons[0]?.id ?? '')
 	);
 	let essentialBuffs = $derived(data.catalog.buffs.filter((buff) => buff.essential));
 	let optionalBuffSections = $derived.by(buildOptionalBuffSections);
-	let optionalBuffsInDisplayOrder = $derived(
-		optionalBuffSections.flatMap((section) => section.buffs)
-	);
+	let optionalBuffsInDisplayOrder = $derived(optionalBuffSections.flatMap((section) => section.buffs));
 	let standardBuffIds = $derived(
-		optionalBuffsInDisplayOrder
-			.filter((buff) => buff.standardPreset)
-			.map((buff) => buff.id)
+		optionalBuffsInDisplayOrder.filter((buff) => buff.standardPreset).map((buff) => buff.id)
 	);
+	let selectedBuffIds = $derived([...standardBuffIds]);
 	let calculationBuffIds = $derived([
 		...optionalBuffsInDisplayOrder
 			.filter((buff) => selectedBuffIds.includes(buff.id))
@@ -127,23 +135,15 @@
 	]);
 
 	let selectedDungeon = $derived(
-		data.catalog.dungeons.find((dungeon) => dungeon.id === selectedDungeonId) ??
-			data.catalog.dungeons[0]
+		data.catalog.dungeons.find((dungeon) => dungeon.id === selectedDungeonId) ?? data.catalog.dungeons[0]
 	);
 	let selectedProfile = $derived(selectedDungeon?.difficulties[difficulty]);
 	let profileKey = $derived(`${selectedDungeonId}:${difficulty}`);
 	let selectedTime = $derived(clearTimes[profileKey] ?? emptyTime());
 	let clearTime = $derived.by(() => parseClearTime(selectedTime));
-	let clearTimeTouched = $derived(
-		selectedTime.minutes.trim().length > 0 || selectedTime.seconds.trim().length > 0
-	);
 	let timeError = $derived.by(() => getTimeError(selectedTime));
-	let rewardItemsById = $derived(
-		new Map(data.catalog.rewardItems.map((item) => [item.id, item]))
-	);
-	let recipesById = $derived(
-		new Map(data.catalog.serviceRecipes.map((recipe) => [recipe.id, recipe]))
-	);
+	let rewardItemsById = $derived(new Map(data.catalog.rewardItems.map((item) => [item.id, item])));
+	let recipesById = $derived(new Map(data.catalog.serviceRecipes.map((recipe) => [recipe.id, recipe])));
 	let buffsById = $derived(new Map(data.catalog.buffs.map((buff) => [buff.id, buff])));
 	let editablePriceEntries = $derived(data.snapshot.prices.filter((price) => isPriceEditable(price)));
 	let editablePriceIds = $derived(new Set(editablePriceEntries.map((price) => price.itemId)));
@@ -156,28 +156,6 @@
 		selectedProfile?.serviceStrategyIds.some(
 			(strategyId) => (recipesById.get(strategyId)?.customerSuppliedSealLocks ?? 0) > 0
 		) ?? false
-	);
-	let validOverrideValues = $derived.by(() => {
-		const values: Record<string, number> = {};
-		for (const [itemId, value] of Object.entries(overrides)) {
-			if (!editablePriceIds.has(itemId)) continue;
-			const parsed = parseElyInput(value);
-			if (value.trim() !== '' && parsed !== null) {
-				values[itemId] = parsed;
-			}
-		}
-		return values;
-	});
-	let invalidOverrideIds = $derived(
-		Object.entries(overrides)
-			.filter(([itemId, value]) => {
-				if (!editablePriceIds.has(itemId)) return false;
-				return value.trim() !== '' && parseElyInput(value) === null;
-			})
-			.map(([itemId]) => itemId)
-	);
-	let overrideCount = $derived(
-		Object.keys(overrides).filter((itemId) => editablePriceIds.has(itemId)).length
 	);
 	let mechanicsIssues = $derived.by(() => {
 		if (!selectedProfile) return ['The selected difficulty has no mechanics profile.'];
@@ -216,6 +194,9 @@
 		}
 		return ids;
 	});
+	let review = $derived(reviewPrices({ ...overrides, ...drafts }, selectedPriceIds, overrides));
+	let validOverrideValues = $derived(review.values);
+	let overrideCount = $derived(Object.keys(validOverrideValues).length);
 	let missingPriceEntries = $derived(
 		data.snapshot.prices.filter((price) => isSelectedMissingPrice(price))
 	);
@@ -226,7 +207,7 @@
 			.filter((buff) => isBuffUnpriced(buff))
 	);
 	let calculationAttempt = $derived.by(() => {
-		if (!selectedDungeon || !selectedProfile || clearTime === null || invalidOverrideIds.length > 0) {
+		if (!selectedDungeon || !selectedProfile || clearTime === null || review.blocking.length > 0) {
 			return { result: null, error: null };
 		}
 		try {
@@ -250,7 +231,70 @@
 		}
 	});
 	let calculation = $derived(calculationAttempt.result);
-	let calculationError = $derived(calculationAttempt.error);
+	let fullView = $derived(expanded && !!calculation);
+	let invalidPriceName = $derived.by(() => {
+		const first = editablePriceEntries.find((price) => price.itemId === review.blocking[0]);
+		return first ? priceLabel(first) : 'this run';
+	});
+	let calculationError = $derived(
+		timeError ??
+			(review.blocking.length
+				? 'Check the price for ' + invalidPriceName + '.'
+				: calculationAttempt.error)
+	);
+	let snapshotDate = $derived(formatDate(data.snapshot.asOf));
+	let timeLabel = $derived(
+		String(Math.floor((clearTime ?? 0) / 60)).padStart(2, '0') +
+			':' +
+			String((clearTime ?? 0) % 60).padStart(2, '0')
+	);
+
+	let buffCosts = $derived.by(() => {
+		const prices = new Map(data.snapshot.prices.map((price) => [price.itemId, price]));
+		const costs = new Map<string, number | null>();
+		for (const buff of data.catalog.buffs) {
+			try {
+				const { buffRows } = priceDungeonBuffs([buff], prices, validOverrideValues);
+				costs.set(buff.id, buffRows[0].costPerHourEly);
+			} catch {
+				// An extreme override on one alternative should not blank every other price.
+				costs.set(buff.id, null);
+			}
+		}
+		return costs;
+	});
+
+	function sumCosts(ids: string[]) {
+		let sum = 0;
+		for (const id of ids) {
+			const value = buffCosts.get(id);
+			if (value == null) return null;
+			sum += value;
+		}
+		return sum;
+	}
+
+	function showInfo() {
+		info.open = true;
+		info.querySelector('summary')?.focus();
+		info.scrollIntoView({ block: 'start' });
+	}
+
+	function focusTime() {
+		document.getElementById('clear-minutes')?.focus();
+	}
+
+	async function toggleExpanded() {
+		expanded = !expanded;
+		await tick();
+		if (expanded) {
+			document.getElementById('edit-run')?.focus({ preventScroll: true });
+			document.getElementById('edit-run')?.scrollIntoView({ block: 'nearest' });
+		} else {
+			document.getElementById('dungeon-select')?.focus({ preventScroll: true });
+			document.getElementById('dungeon-select')?.scrollIntoView({ block: 'nearest' });
+		}
+	}
 
 	function isPriceEditable(price: PriceEntry): boolean {
 		if (price.kind !== 'buff') return true;
@@ -263,9 +307,7 @@
 
 	function hasResolvedPrice(itemId: string): boolean {
 		if (Object.hasOwn(validOverrideValues, itemId)) return true;
-		return data.snapshot.prices.some(
-			(price) => price.itemId === itemId && price.status === 'priced'
-		);
+		return data.snapshot.prices.some((price) => price.itemId === itemId && price.status === 'priced');
 	}
 
 	function isBuffUnpriced(buff: Buff): boolean {
@@ -290,8 +332,7 @@
 			.map((buffId) => buffsById.get(buffId))
 			.filter((buff): buff is Buff => Boolean(buff))
 			.filter(
-				(buff) =>
-					buff.priceItemId === price.itemId || buff.alternativePrice?.priceItemId === price.itemId
+				(buff) => buff.priceItemId === price.itemId || buff.alternativePrice?.priceItemId === price.itemId
 			)
 			.some((buff) => isBuffUnpriced(buff));
 	}
@@ -309,9 +350,7 @@
 		for (const groupId of ['syrup', 'heroes-attack']) {
 			const groupBuffs = grouped[groupId];
 			if (!groupBuffs) continue;
-			const buffs = [...groupBuffs].sort(
-				(a, b) => Number(b.standardPreset) - Number(a.standardPreset)
-			);
+			const buffs = [...groupBuffs].sort((a, b) => Number(b.standardPreset) - Number(a.standardPreset));
 			const copy = exclusiveGroupCopy[groupId];
 			sections.push({
 				id: groupId,
@@ -378,8 +417,32 @@
 		clearTimes[profileKey] = { ...selectedTime, [part]: value };
 	}
 
-	function setDifficulty(value: string) {
-		if (value === 'D4' || value === 'D5') difficulty = value;
+	function loadProfile(url: URL) {
+		const id = url.searchParams.get('dungeon');
+		const mode = url.searchParams.get('difficulty');
+		if (id && data.catalog.dungeons.some((d) => d.id === id)) selectedDungeonId = id;
+		if (mode === 'D4' || mode === 'D5') difficulty = mode;
+		expanded = false;
+		resetPending = false;
+	}
+
+	afterNavigate(({ to }) => {
+		if (hydrated && to) loadProfile(to.url);
+	});
+
+	function changeProfile(id: string, mode: string) {
+		if (mode !== 'D4' && mode !== 'D5') return;
+		selectedDungeonId = id;
+		difficulty = mode;
+		if (!calculation) expanded = false;
+		resetPending = false;
+		// Keep incoming search links consistent when a player edits the profile.
+		if (page.url.searchParams.has('dungeon') || page.url.searchParams.has('difficulty')) {
+			const url = new URL(page.url);
+			url.searchParams.set('dungeon', id);
+			url.searchParams.set('difficulty', mode);
+			replaceState(resolve(`/dungeon-earnings?${url.searchParams}${url.hash}`), page.state);
+		}
 	}
 
 	function setBuff(buff: Buff, checked: boolean) {
@@ -387,9 +450,7 @@
 		let next = selectedBuffIds.filter((buffId) => buffId !== buff.id);
 		if (checked) {
 			if (buff.exclusivityGroup) {
-				next = next.filter(
-					(buffId) => buffsById.get(buffId)?.exclusivityGroup !== buff.exclusivityGroup
-				);
+				next = next.filter((buffId) => buffsById.get(buffId)?.exclusivityGroup !== buff.exclusivityGroup);
 			}
 			next.push(buff.id);
 		}
@@ -414,34 +475,10 @@
 		return normalized;
 	}
 
-	function updateOverride(itemId: string, event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const value = input.value;
-		if (value.trim() === '') {
-			input.value = '';
-			const next = { ...overrides };
-			delete next[itemId];
-			overrides = next;
-			return;
-		}
-		overrides[itemId] = value;
-	}
-
-	function normalizeOverride(itemId: string) {
-		const value = overrides[itemId];
-		if (value === undefined) return;
-		if (parseElyInput(value) !== null) overrides[itemId] = normalizeElyInput(value);
-	}
-
 	function resetSetup() {
-		selectedDungeonId = defaultDungeonId;
-		difficulty = 'D5';
+		changeProfile(defaultDungeonId, 'D5');
 		clearTimes = {};
 		selectedBuffIds = [...standardBuffIds];
-	}
-
-	function resetOverrides() {
-		overrides = {};
 	}
 
 	function priceLabel(price: PriceEntry): string {
@@ -458,74 +495,22 @@
 		}
 		if (price.kind === 'service') {
 			return (
-				data.catalog.serviceRecipes.find(
-					(recipe) => recipe.customerPriceItemId === price.itemId
-				)?.name ?? price.itemId
+				data.catalog.serviceRecipes.find((recipe) => recipe.customerPriceItemId === price.itemId)?.name ??
+				price.itemId
 			);
 		}
 		if (price.kind === 'cost') return price.itemId;
 		return (
 			data.catalog.buffs.find(
-				(buff) =>
-					buff.priceItemId === price.itemId || buff.alternativePrice?.priceItemId === price.itemId
+				(buff) => buff.priceItemId === price.itemId || buff.alternativePrice?.priceItemId === price.itemId
 			)?.name ?? price.itemId
 		);
-	}
-
-	function priceKindLabel(kind: PriceEntry['kind']): string {
-		if (kind === 'market') return 'Market sale';
-		if (kind === 'service') return 'Service price';
-		if (kind === 'cost') return 'Seller cost';
-		return 'Buff activation';
-	}
-
-	function routeLabel(route: 'market' | 'service' | 'pending'): string {
-		if (route === 'market') return 'Market';
-		if (route === 'service') return 'Service';
-		return 'Pending';
-	}
-
-	function priceSourceLabel(source: 'snapshot' | 'override' | 'fixed' | 'derived' | null): string {
-		if (source === 'override') return 'Custom';
-		if (source === 'snapshot') return 'Snapshot';
-		if (source === 'fixed') return 'Fixed';
-		if (source === 'derived') return 'Best available';
-		return 'Pending';
-	}
-
-	function buffPriceSourceLabel(row: {
-		priceEditable: boolean;
-		priceSource: 'snapshot' | 'override' | 'fixed' | 'derived' | null;
-	}): string {
-		if (!row.priceEditable && row.priceSource === 'snapshot') return 'Fixed';
-		return priceSourceLabel(row.priceSource);
-	}
-
-	function estimateStateLabel(state: 'complete' | 'lower-bound' | 'blocked'): string {
-		if (state === 'complete') return 'Complete estimate';
-		if (state === 'lower-bound') return 'Known lower bound';
-		return 'Price required';
-	}
-
-	function formatEly(value: number | null | undefined): string {
-		return formatCompactEly(value);
-	}
-
-	function formatNumber(value: number | null | undefined): string {
-		return value === null || value === undefined ? '—' : decimalFormatter.format(value);
-	}
-
-	function buffDurationDescription(buff: Buff): string {
-		const duration = `${formatNumber(buff.durationSeconds / 60)} minute duration`;
-		return buff.description ? `${buff.description} · ${duration}` : duration;
 	}
 
 	function formatDate(value: string): string {
 		const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 		if (!match) return value;
-		return dateFormatter.format(
-			new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-		);
+		return dateFormatter.format(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
 	}
 
 	function isRecord(value: unknown): value is Record<string, unknown> {
@@ -544,11 +529,7 @@
 		if (isRecord(value.clearTimes)) {
 			const restoredTimes: Record<string, TimeInput> = {};
 			for (const [key, time] of Object.entries(value.clearTimes)) {
-				if (
-					isRecord(time) &&
-					typeof time.minutes === 'string' &&
-					typeof time.seconds === 'string'
-				) {
+				if (isRecord(time) && typeof time.minutes === 'string' && typeof time.seconds === 'string') {
 					restoredTimes[key] = { minutes: time.minutes, seconds: time.seconds };
 				}
 			}
@@ -559,19 +540,7 @@
 				? [...standardBuffIds]
 				: normalizeBuffIds(value.selectedBuffIds);
 		}
-		if (isRecord(value.overrides)) {
-			const restoredOverrides: Record<string, string> = {};
-			for (const [itemId, overrideValue] of Object.entries(value.overrides)) {
-				if (
-					editablePriceIds.has(itemId) &&
-					typeof overrideValue === 'string' &&
-					overrideValue.trim() !== ''
-				) {
-					restoredOverrides[itemId] = normalizeElyInput(overrideValue);
-				}
-			}
-			overrides = restoredOverrides;
-		}
+		if (isRecord(value.overrides)) overrides = restoreOverrides(value.overrides, editablePriceIds);
 		return true;
 	}
 
@@ -584,6 +553,7 @@
 			// Ignore malformed or unavailable browser storage and keep safe defaults.
 		}
 		if (!restored) selectedBuffIds = [...standardBuffIds];
+		loadProfile(page.url);
 		hydrated = true;
 	});
 
@@ -596,13 +566,29 @@
 			difficulty,
 			clearTimes: $state.snapshot(clearTimes),
 			selectedBuffIds: [...selectedBuffIds],
-			overrides: $state.snapshot(overrides)
+			overrides: review.persist
 		};
 		try {
 			localStorage.setItem(storageKey, JSON.stringify(saved));
 		} catch {
 			// Storage can be disabled; the estimator remains fully usable for this visit.
 		}
+	});
+
+	$effect(() => {
+		if (!hydrated || !selectedDungeon) return;
+		if (!calculation || calculation.perHour.directNetEly === null) {
+			remember('dungeon', {
+				title: calculationError ? 'Check setup' : calculation ? 'Review prices' : 'Add clear time',
+				detail: selectedDungeon.name + ' ' + difficulty
+			});
+			return;
+		}
+		remember('dungeon', {
+			title: (calculation.isLowerBound ? '≥' : '') + amount(calculation.perHour.directNetEly),
+			detail: selectedDungeon.name + ' ' + difficulty + ' · ' + timeLabel,
+			unit: 'Ely/h'
+		});
 	});
 </script>
 
@@ -614,1296 +600,1263 @@
 	/>
 </svelte:head>
 
-<div class="dungeon-ledger mx-auto w-full max-w-[80rem] px-4 py-8 sm:px-6 md:px-8 md:py-12">
-	<header class="ledger-hero grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-		<div class="hero-copy flex items-start gap-4">
-			<div class="hero-mark grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
-				<CircleDollarSignIcon class="size-7" aria-hidden="true" />
-			</div>
-			<div class="hero-content">
-				<div class="hero-eyebrow flex flex-wrap items-center gap-2">
-					<p class="hero-kicker">Expedition economics</p>
-					<Badge variant="secondary">Global</Badge>
-					<Badge variant="outline">Expected averages</Badge>
-				</div>
-				<h1 class="hero-title mt-3 text-balance">
-					Dungeon Earnings Estimator
-				</h1>
-				<p class="hero-description mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-					Turn one dungeon clear time into direct-market and potential service-inclusive Ely per
-					hour. Missing assumptions stay visible instead of becoming guessed values.
-				</p>
-			</div>
-		</div>
-		<div
-			class="hero-rules flex flex-wrap gap-2 lg:max-w-md lg:justify-end"
-			role="group"
-			aria-label="Estimator rules"
+<ToolTitle>
+	<button
+		class="meta"
+		onclick={() => {
+			assumptionsOpen = true;
+		}}
+	>
+		<Database size={15} /> Global prices · {snapshotDate}
+	</button>
+</ToolTitle>
+
+{#snippet dungeonPicker(compact: boolean)}
+	<Select.Root
+		type="single"
+		value={selectedDungeonId}
+		onValueChange={(value) => changeProfile(value, difficulty)}
+	>
+		<Select.Trigger
+			role="combobox" id={compact ? 'compact-select' : 'dungeon-select'}
+			aria-label={selectedDungeon?'Dungeon · '+selectedDungeon.name+' '+(compact?difficulty:selectedDungeon.requirement.label):'Select a dungeon'}
 		>
-			<Badge variant="outline">D4 + D5</Badge>
-			<Badge variant="outline">{formatNumber(data.catalog.market.feeRate * 100)}% market fee</Badge>
-			<Badge variant="outline">Enchanting excluded</Badge>
-		</div>
-		{#if selectedDungeon}
-			<figure class="hero-art">
-				<img src={selectedDungeon.image} alt="" />
-				<figcaption>
-					<span>Selected run</span>
-					<strong>{selectedDungeon.name}</strong>
-					<small>{difficulty} · {selectedDungeon.requirement.label}</small>
-				</figcaption>
-			</figure>
-		{/if}
-	</header>
-
-	<div class="workspace-grid mt-8 grid items-start gap-5">
-		<div class="controls-stack min-w-0">
-			<Card.Root class="ledger-card setup-card">
-				<Card.Header>
-					<p class="section-kicker">01 · Configure the run</p>
-					<Card.Title><h2>Run setup</h2></Card.Title>
-					<Card.Description>
-						Clear time is the full repeat cycle, including entry, loading, and reset time.
-					</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					<Field.Group>
-						<div class="grid gap-5 sm:grid-cols-2">
-							<Field.Field>
-								<Field.Label for="dungeon-select">Dungeon</Field.Label>
-								<Select.Root type="single" bind:value={selectedDungeonId}>
-									<Select.Trigger id="dungeon-select" class="w-full">
-										{selectedDungeon?.name ?? 'Select a dungeon'}
-									</Select.Trigger>
-									<Select.Content>
-										<Select.Group>
-											<Select.Label>Supported dungeons</Select.Label>
-											{#each data.catalog.dungeons as dungeon (dungeon.id)}
-												<Select.Item value={dungeon.id} label={dungeon.name}>
-													{dungeon.name} · {dungeon.requirement.label}
-												</Select.Item>
-											{/each}
-										</Select.Group>
-									</Select.Content>
-								</Select.Root>
-								<Field.Description>{selectedDungeon?.requirement.label}</Field.Description>
-							</Field.Field>
-
-							<Field.Field>
-								<Field.Label id="difficulty-label">Difficulty</Field.Label>
-								<ToggleGroup.Root
-									type="single"
-									variant="outline"
-									spacing={2}
-									value={difficulty}
-									onValueChange={setDifficulty}
-									aria-labelledby="difficulty-label"
-								>
-									<ToggleGroup.Item value="D4">Difficulty 4</ToggleGroup.Item>
-									<ToggleGroup.Item value="D5">Difficulty 5</ToggleGroup.Item>
-								</ToggleGroup.Root>
-								<Field.Description>
-									Times and rewards are kept separately for each difficulty.
-								</Field.Description>
-							</Field.Field>
-						</div>
-
-						<Field.Field data-invalid={clearTimeTouched && timeError !== null}>
-							<Field.Label id="clear-time-label">Clear time</Field.Label>
-							<div
-								class="grid w-full grid-cols-2 gap-3 sm:max-w-sm"
-								role="group"
-								aria-labelledby="clear-time-label"
-							>
-								<Field.Field>
-									<Field.Label class="sr-only" for="clear-minutes">Minutes</Field.Label>
-									<InputGroup.Root>
-										<InputGroup.Input
-											id="clear-minutes"
-											type="number"
-											min="0"
-											step="1"
-											inputmode="numeric"
-											placeholder="0"
-											value={selectedTime.minutes}
-											oninput={(event) => updateTime('minutes', event)}
-											aria-invalid={clearTimeTouched && timeError !== null}
-											class="tabular-nums"
-										/>
-										<InputGroup.Addon align="inline-end">
-											<InputGroup.Text>min</InputGroup.Text>
-										</InputGroup.Addon>
-									</InputGroup.Root>
-								</Field.Field>
-								<Field.Field>
-									<Field.Label class="sr-only" for="clear-seconds">Seconds</Field.Label>
-									<InputGroup.Root>
-										<InputGroup.Input
-											id="clear-seconds"
-											type="number"
-											min="0"
-											max="59"
-											step="1"
-											inputmode="numeric"
-											placeholder="00"
-											value={selectedTime.seconds}
-											oninput={(event) => updateTime('seconds', event)}
-											aria-invalid={clearTimeTouched && timeError !== null}
-											class="tabular-nums"
-										/>
-										<InputGroup.Addon align="inline-end">
-											<InputGroup.Text>sec</InputGroup.Text>
-										</InputGroup.Addon>
-									</InputGroup.Root>
-								</Field.Field>
-							</div>
-							{#if clearTimeTouched && timeError}
-								<Field.Error>{timeError}</Field.Error>
-							{:else}
-								<Field.Description>
-									This value is remembered for {selectedDungeon?.name} {difficulty}.
-								</Field.Description>
-							{/if}
-						</Field.Field>
-					</Field.Group>
-				</Card.Content>
-				{#if selectedDungeon}
-					<Card.Footer class="dungeon-summary flex-wrap justify-between gap-3">
-						<div class="flex min-w-0 items-center gap-3">
-							<img
-								src={selectedDungeon.image}
-								alt=""
-								class="size-12 shrink-0 rounded-lg object-cover"
-							/>
-							<div class="min-w-0">
-								<p class="truncate font-medium">{selectedDungeon.name}</p>
-								<p class="text-xs text-foreground/75">{difficulty} reward profile</p>
-							</div>
-						</div>
-						<Button variant="ghost" size="sm" onclick={resetSetup}>
-							<RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-							Reset setup
-						</Button>
-					</Card.Footer>
-				{/if}
-			</Card.Root>
-
-			{@render estimatePanel()}
-
-			<Card.Root class="ledger-card buffs-card">
-				<Card.Header>
-					<p class="section-kicker">02 · Cost the loadout</p>
-					<Card.Title><h2>Universal buffs</h2></Card.Title>
-					<Card.Description>
-						Material yields assume capped item drop rate. Essentials are always included, while
-						optional high-cost buffs are shown first. Keep any clear-time effects in your entered time.
-					</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					<div class="flex flex-col gap-5">
-						<Field.Set>
-							<Field.Legend variant="label">Optional high-cost buffs</Field.Legend>
-							<Field.Description>
-								These drive most buff spending. The standard optional preset is selected on first visit.
-							</Field.Description>
-							<div class="mt-3 flex flex-col gap-4">
-								{#each optionalBuffSections as section (section.id)}
-									<Field.Set class="buff-section rounded-xl border p-4">
-										<Field.Legend variant="label">{section.title}</Field.Legend>
-										<Field.Description>{section.description}</Field.Description>
-										<Field.Group class="gap-3">
-											{#each section.buffs as buff (buff.id)}
-												<Field.Field
-													orientation="horizontal"
-													class="buff-option"
-													data-selected={selectedBuffIds.includes(buff.id)}
-												>
-													{#if buff.icon}
-														<img src={buff.icon} alt="" class="size-9 shrink-0 object-contain" />
-													{/if}
-													<Field.Content class="min-w-0">
-														<Field.Label for={`buff-${buff.id}`}>{buff.name}</Field.Label>
-														<Field.Description>
-															{buffDurationDescription(buff)}
-														</Field.Description>
-													</Field.Content>
-													<div class="buff-actions flex w-full min-w-0 items-start gap-3">
-														<div class="buff-badges flex min-w-0 flex-1 flex-wrap items-center gap-2">
-															<Badge variant="outline">{buffPriceLabel(buff)}</Badge>
-															{#if buff.id === 'advanced-premium-syrup'}
-																<Badge variant="secondary">Lowest effective price</Badge>
-															{/if}
-															{#if buff.standardPreset}
-																<Badge variant="outline">Preset</Badge>
-															{/if}
-														</div>
-														<Switch
-															id={`buff-${buff.id}`}
-															aria-label={`Use ${buff.name}`}
-															checked={selectedBuffIds.includes(buff.id)}
-															onCheckedChange={(checked) => setBuff(buff, checked)}
-														/>
-													</div>
-												</Field.Field>
-											{/each}
-										</Field.Group>
-									</Field.Set>
-								{/each}
-							</div>
-						</Field.Set>
-
-						<Field.Set class="baseline-section rounded-xl border p-4">
-							<Field.Legend variant="label">Essential baseline</Field.Legend>
-							<div class="flex flex-wrap items-center justify-between gap-2">
-								<Field.Description>
-									Always included in every estimate, so this routine setup is condensed.
-								</Field.Description>
-								<Badge variant="secondary">{essentialBuffs.length} always included</Badge>
-							</div>
-							<Field.Group class="mt-1 gap-2 sm:grid sm:grid-cols-2">
-								{#each essentialBuffs as buff (buff.id)}
-									<Field.Field orientation="horizontal" class="baseline-item min-w-0 rounded-lg border p-2.5">
-										{#if buff.icon}
-											<img src={buff.icon} alt="" class="size-8 shrink-0 object-contain" />
-										{/if}
-										<Field.Content class="min-w-0">
-											<Field.Title class="w-full">{buff.name}</Field.Title>
-											<Field.Description class="text-xs">
-												{buffPriceLabel(buff)} · {formatNumber(buff.durationSeconds / 60)} min
-											</Field.Description>
-										</Field.Content>
-									</Field.Field>
-								{/each}
-							</Field.Group>
-						</Field.Set>
-					</div>
-				</Card.Content>
-				<Card.Footer class="flex-wrap justify-between gap-3">
-					<p class="text-xs text-foreground/75">
-						{essentialBuffs.length} essentials included · {selectedBuffIds.length} optional selected
-					</p>
-					<Sheet.Root bind:open={assumptionsOpen}>
-						<Sheet.Trigger>
-							{#snippet child({ props })}
-								<Button variant="outline" size="sm" {...props}>
-									<Settings2Icon data-icon="inline-start" aria-hidden="true" />
-									Price assumptions
-									{#if overrideCount > 0}
-										<Badge variant="secondary">{overrideCount} custom</Badge>
-									{/if}
-								</Button>
-							{/snippet}
-						</Sheet.Trigger>
-						<Sheet.Content class="ledger-sheet data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
-							<Sheet.Header>
-								<Sheet.Title>Price assumptions</Sheet.Title>
-								<Sheet.Description>
-									Override player-market values and provisional economy assumptions from the {formatDate(data.snapshot.asOf)}
-									Global snapshot. Enter full values or shorthand such as 2.5m and 9b. Fixed and
-									zero-cost buffs are maintained in data and are not editable.
-								</Sheet.Description>
-							</Sheet.Header>
-							<div class="min-h-0 flex-1 overflow-y-auto px-4">
-								<Field.Group>
-									{#each editablePriceEntries as price (price.itemId)}
-										<Field.Field data-invalid={invalidOverrideIds.includes(price.itemId)}>
-											<div class="flex flex-wrap items-start justify-between gap-2">
-												<Field.Label for={`price-${price.itemId}`}>{priceLabel(price)}</Field.Label>
-												<div class="flex flex-wrap gap-1">
-													<Badge variant="outline">{priceKindLabel(price.kind)}</Badge>
-													{#if Object.hasOwn(overrides, price.itemId)}
-														<Badge variant="secondary">Custom</Badge>
-													{:else if price.status === 'pending'}
-														<Badge variant="outline">Pending</Badge>
-													{/if}
-												</div>
-											</div>
-											<InputGroup.Root>
-												<InputGroup.Input
-													id={`price-${price.itemId}`}
-													type="text"
-													inputmode="text"
-													autocomplete="off"
-													spellcheck={false}
-													placeholder={price.status === 'priced'
-														? formatCompactElyAmount(price.unitEly)
-														: 'e.g. 250m'}
-													value={overrides[price.itemId] ?? ''}
-													oninput={(event) => updateOverride(price.itemId, event)}
-													onblur={() => normalizeOverride(price.itemId)}
-													aria-invalid={invalidOverrideIds.includes(price.itemId)}
-													class="tabular-nums"
-												/>
-												<InputGroup.Addon align="inline-end">
-													<InputGroup.Text>Ely</InputGroup.Text>
-												</InputGroup.Addon>
-											</InputGroup.Root>
-											{#if invalidOverrideIds.includes(price.itemId)}
-												<Field.Error>
-													Enter a whole Ely amount such as 2.5m, 200m, or 9b. Commas also work.
-												</Field.Error>
-											{:else}
-												<Field.Description>
-													{#if validOverrideValues[price.itemId] !== undefined}
-														Custom: {formatEly(validOverrideValues[price.itemId])}.
-													{/if}
-													Snapshot: {price.status === 'priced' ? formatEly(price.unitEly) : 'pending'}.
-													{price.note}
-												</Field.Description>
-											{/if}
-										</Field.Field>
-									{/each}
-								</Field.Group>
-							</div>
-							<Sheet.Footer>
-								<Button variant="outline" onclick={resetOverrides} disabled={overrideCount === 0}>
-									<RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-									Reset price overrides
-								</Button>
-							</Sheet.Footer>
-						</Sheet.Content>
-					</Sheet.Root>
-				</Card.Footer>
-			</Card.Root>
-
-			{#if mechanicsIssues.length > 0 || missingPriceEntries.length > 0}
-				<div class="notice-stack flex flex-col gap-5">
-					{#if mechanicsIssues.length > 0}
-						<Alert.Root>
-							<InfoIcon aria-hidden="true" />
-							<Alert.Title>Some mechanics are still pending</Alert.Title>
-							<Alert.Description>
-								<p>Unknown rewards are excluded from the known lower bound, never assumed to be zero.</p>
-								<ul class="mt-2 flex list-disc flex-col gap-1 pl-5">
-									{#each mechanicsIssues as issue (issue)}
-										<li>{issue}</li>
-									{/each}
-								</ul>
-							</Alert.Description>
-						</Alert.Root>
+			{#if selectedDungeon}
+				{#if compact}
+					<img src={portraits[selectedDungeonId] ?? selectedDungeon.image} class="portrait" alt="" />
+					<b>{selectedDungeon.name} {difficulty}</b>
+				{:else}
+					<span class="scene" data-dungeon={selectedDungeonId}></span>
+					{#if selectedDungeonId === 'pleroma'}
+						<span class="boss"></span>
+					{:else if portraits[selectedDungeonId]}
+						<img
+							class="other-boss"
+							data-dungeon={selectedDungeonId}
+							src={portraits[selectedDungeonId]}
+							alt=""
+						/>
 					{/if}
+					<span class="place"
+						><b>{selectedDungeon.name}</b><small>{selectedDungeon.requirement.label}</small></span
+					>
+				{/if}
+			{:else}
+				Select a dungeon
+			{/if}
+		</Select.Trigger>
+		<Select.Content aria-label="Supported dungeons" class="min-w-60">
+			<Select.Group>
+				<Select.Label>Supported dungeons</Select.Label>
+				{#each data.catalog.dungeons as dungeon (dungeon.id)}
+					<Select.Item value={dungeon.id} label={dungeon.name}>
+						<img class="thumb" src={portraits[dungeon.id] ?? dungeon.image} alt="" />
+						<span class="entry">
+							<b>{dungeon.name}</b>
+							<small>{dungeon.requirement.label}</small>
+						</span>
+					</Select.Item>
+				{/each}
+			</Select.Group>
+		</Select.Content>
+	</Select.Root>
+{/snippet}
 
-					{#if missingPriceEntries.length > 0}
-						<Alert.Root>
-							<AlertTriangleIcon aria-hidden="true" />
-							<Alert.Title>
-								{selectedUnpricedBuffs.length > 0
-									? 'A selected buff needs a price'
-									: 'Some selected rewards need prices'}
-							</Alert.Title>
-							<Alert.Description>
-								{#if selectedUnpricedBuffs.length > 0}
-									Net Ely/hour is unavailable until every selected buff has a price override.
-								{:else}
-									Unpriced income is omitted, so the estimate is a known-value lower bound.
-								{/if}
-								<Button variant="outline" size="sm" class="mt-3" onclick={() => (assumptionsOpen = true)}>
-									<Settings2Icon data-icon="inline-start" aria-hidden="true" />
-									Review prices
-								</Button>
-							</Alert.Description>
-						</Alert.Root>
+{#snippet timeField(part: keyof TimeInput)}
+	{@const minutes = part === 'minutes'}
+	<InputGroup.Root>
+		<InputGroup.Input
+			id={'clear-' + part}
+			aria-label={minutes ? 'Minutes' : 'Seconds'}
+			inputmode="numeric"
+			autocomplete="off"
+			type="text"
+			aria-invalid={!!timeError}
+			aria-describedby="clear-hint"
+			placeholder="00"
+			value={selectedTime[part]}
+			oninput={(event) => updateTime(part, event)}
+			onfocus={(event) => event.currentTarget.select()}
+			onblur={() => {
+				if (selectedTime[part].length === 1 && !timeError) {
+					clearTimes[profileKey] = { ...selectedTime, [part]: selectedTime[part].padStart(2, '0') };
+				}
+			}}
+		/>
+		<InputGroup.Addon align="inline-end">{minutes ? 'min' : 'sec'}</InputGroup.Addon>
+	</InputGroup.Root>
+{/snippet}
+
+{#snippet setup()}
+	<section class="setup">
+		<div class="between">
+			<h2>Run setup</h2>
+			<button
+				class="reset"
+				aria-label="Reset setup"
+				onclick={() => {
+					resetPending = !resetPending;
+				}}
+			>
+				<RotateCcw size={16} /> Reset
+			</button>
+		</div>
+		{#if resetPending}
+			<div class="confirm">
+				<p>Clear all saved times and restore the default buffs? Custom prices stay in place.</p>
+				<button
+					onclick={() => {
+						resetPending = false;
+					}}>Cancel</button
+				>
+				<button onclick={resetSetup}>Reset setup</button>
+			</div>
+		{/if}
+		<div class="where">{@render dungeonPicker(false)}</div>
+		<div class="numbers">
+			<Field.Field>
+				<span id="difficulty-label">Difficulty</span>
+				<ToggleGroup.Root
+					type="single"
+					spacing={1}
+					aria-labelledby="difficulty-label"
+					bind:value={() => difficulty, (mode) => changeProfile(selectedDungeonId, mode)}
+				>
+					<ToggleGroup.Item value="D4" aria-label="Difficulty 4">D4</ToggleGroup.Item>
+					<ToggleGroup.Item value="D5" aria-label="Difficulty 5">D5</ToggleGroup.Item>
+				</ToggleGroup.Root>
+			</Field.Field>
+			<Field.Field data-invalid={!!timeError}>
+				<div class="time-head">
+					<span id="time-title">Clear time</span>
+					<button
+						aria-label="About clear time"
+						aria-expanded={showTimeHelp}
+						onclick={() => {
+							showTimeHelp = !showTimeHelp;
+						}}
+					>
+						<CircleQuestion size={15} />
+					</button>
+				</div>
+				<div role="group" aria-labelledby="time-title" class="time">
+					{@render timeField('minutes')}
+					{@render timeField('seconds')}
+				</div>
+			</Field.Field>
+		</div>
+		<p id="clear-hint" class="hint" class:invalid={!!timeError}>
+			{timeError ?? 'Include loading and reset time.'}
+		</p>
+		{#if showTimeHelp}
+			<p class="hint">
+				Time one full cycle, from entry to the next entry, with your selected buffs. Times are saved
+				separately for each dungeon and difficulty.
+			</p>
+		{/if}
+	</section>
+{/snippet}
+
+{#snippet buffs()}
+	<section class="buffs">
+		<h2 class="between">Universal buffs <small>{amount(sumCosts(calculationBuffIds))} Ely/h</small></h2>
+		{#each optionalBuffSections as section (section.id)}
+			<Field.Set class="gap-0">
+				<Field.Legend class="sr-only">{section.title}</Field.Legend>
+				{#if section.exclusive}
+					<div class="grouping between">
+						<span title={section.description}>{section.title}</span>
+						<label class="none">
+							<input
+								type="radio"
+								name={section.id}
+								value="none"
+								aria-label={'No ' + section.title.toLowerCase()}
+								checked={!section.buffs.some((buff) => selectedBuffIds.includes(buff.id))}
+								onchange={() => {
+									selectedBuffIds = selectedBuffIds.filter(
+										(id) => !section.buffs.some((buff) => buff.id === id)
+									);
+								}}
+							/>
+							None
+						</label>
+					</div>
+				{/if}
+				{#each section.buffs as buff (buff.id)}
+					{@const chosen = selectedBuffIds.includes(buff.id)}
+					<label
+						class="buff"
+						class:chosen
+						class:optional={!section.exclusive}
+						title={(buff.description ? buff.description + ' · ' : '') +
+							quantity(buff.durationSeconds / 60) +
+							' min · ' +
+							buffPriceLabel(buff)}
+					>
+						<span class="tick">
+							<input
+								id={'buff-' + buff.id}
+								type={section.exclusive ? 'radio' : 'checkbox'}
+								name={section.id}
+								checked={chosen}
+								value={buff.id}
+								aria-label={'Use ' + buff.name}
+								onchange={(event) => setBuff(buff, event.currentTarget.checked)}
+							/>
+							{#if !section.exclusive && chosen}<Check size={14} strokeWidth={3} />{/if}
+						</span>
+						<img src={buff.icon} alt="" />
+						<span>{buff.name}</span>
+						<small>{amount(buffCosts.get(buff.id) ?? null)}</small>
+					</label>
+				{/each}
+			</Field.Set>
+		{/each}
+		<details class="baseline">
+			<summary>
+				<LockKeyhole size={15} />
+				{essentialBuffs.length} essentials included <ChevronDown size={16} />
+				<small>{amount(sumCosts(essentialBuffs.map((buff) => buff.id)))}</small>
+			</summary>
+			{#each essentialBuffs as buff (buff.id)}
+				<div class="buff essential">
+					<img src={buff.icon} alt="" />
+					<span
+						>{buff.name}<small>{buffPriceLabel(buff)} · {quantity(buff.durationSeconds / 60)} min</small
+						></span
+					>
+					<small>{amount(buffCosts.get(buff.id) ?? null)}</small>
+				</div>
+			{/each}
+		</details>
+	</section>
+	<button
+		class="more"
+		onclick={() => {
+			assumptionsOpen = true;
+		}}
+	>
+		<SlidersHorizontal size={17} /> Price assumptions
+		{#if review.invalid.length}<small class="invalid">{review.invalid.length} unsaved</small
+			>{:else if overrideCount > 0}<small>{overrideCount} custom</small>{/if}
+		<ChevronRight size={15} />
+	</button>
+{/snippet}
+
+<div class="earnings">
+	<div class="calculator" class:wide={fullView}>
+		{#if fullView}
+			<div class="strip">
+				<div class="compact">{@render dungeonPicker(true)}</div>
+				<span class="duration">{timeLabel}</span>
+				{#if calculation}
+					<small>{quantity(calculation.clearsPerHour)} clears/h</small>
+					<div class="strip-totals">
+						<span>Direct <b>{amount(calculation.perHour.directNetEly)}</b></span>
+						<span>Service-first <b>{amount(calculation.perHour.potentialNetEly)}</b></span>
+						Ely/h
+					</div>
+				{/if}
+				<button id="edit-run" onclick={toggleExpanded} title="Edit run" aria-label="Edit run"
+					><SlidersHorizontal size={16} /> <span>Edit run</span></button
+				>
+			</div>
+		{:else}
+			<div class="controls">
+				{@render setup()}
+				{@render buffs()}
+			</div>
+		{/if}
+		<div class="output">
+			{#if !fullView}
+				<Estimate
+					{calculation}
+					error={calculationError}
+					{snapshotDate}
+					provisionalPrice={hasProvisionalServicePrice}
+					provisionalLocks={hasProvisionalCustomerLockAssumptions}
+					showPrices={() => {
+						assumptionsOpen = true;
+					}}
+					priceError={!!review.blocking.length}
+					{focusTime}
+					{showInfo}
+				/>
+			{/if}
+			{#if mechanicsIssues.length || missingPriceEntries.length || calculation?.isLowerBound}
+				<div class="issues" role="status">
+					{#if mechanicsIssues.length || calculation?.isLowerBound}
+						<b
+							>{calculation?.estimateState === 'lower-bound'
+								? 'Known lower bound'
+								: 'Income data incomplete'}</b
+						>
+						<p>Missing yields and unpriced income are excluded from the estimate.</p>
+						{#each mechanicsIssues as issue (issue)}<p>{issue}</p>{/each}
+					{/if}
+					{#if missingPriceEntries.length}
+						{#if selectedUnpricedBuffs.length}
+							<b>A selected buff needs a price</b>
+							<p>Net Ely/h is unavailable until each selected buff has a price.</p>
+						{/if}
+						<p>{missingPriceEntries.map(priceLabel).join(' · ')}</p>
+						<button
+							onclick={() => {
+								assumptionsOpen = true;
+							}}>Review prices</button
+						>
 					{/if}
 				</div>
 			{/if}
+			{#if calculation}
+				<Breakdown
+					bind:tab
+					bind:basis
+					{calculation}
+					feeRate={data.catalog.market.feeRate}
+					expanded={fullView}
+					{toggleExpanded}
+					provisionalPrice={hasProvisionalServicePrice}
+					provisionalLocks={hasProvisionalCustomerLockAssumptions}
+				/>
+			{:else if selectedProfile}
+				<section class="preview">
+					<div class="between">
+						<h2>Expected rewards</h2>
+						<small>{selectedDungeon.name} · {difficulty}</small>
+					</div>
+					<table>
+						<caption class="sr-only">Expected quantities for one clear</caption>
+						<thead><tr><th>Reward</th><th>Route</th><th>Per clear</th></tr></thead>
+						<tbody>
+							{#each selectedProfile.rewards as reward (reward.itemId)}
+								{@const item = rewardItemsById.get(reward.itemId)}
+								<tr>
+									<th scope="row">{item?.name ?? reward.itemId}</th>
+									<td
+										><span class:market={item?.route === 'market'}
+											>{routeLabel(item?.route ?? 'pending')}</span
+										></td
+									>
+									<td>
+										{#if difficulty === 'D5' && reward.d5BonusEligible !== false}
+											{reward.d5BonusEligible ? 'See estimate' : 'Pending'}
+										{:else}
+											{quantity(reward.yield.expectedPerClear)}
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+					<p>
+						<Info size={17} />Averages assume capped item drop rate. Your clear time determines hourly
+						earnings.
+					</p>
+				</section>
+			{/if}
 		</div>
-
-		{#snippet estimatePanel()}
-		<aside class="estimate-panel min-w-0" aria-labelledby="estimate-heading">
-			<Card.Root class="ledger-card estimate-card">
-				<Card.Header>
-					<div class="estimate-eyebrow flex items-center gap-2">
-						<SparklesIcon class="size-5" aria-hidden="true" />
-						<p class="text-sm font-medium">Live estimate</p>
-					</div>
-					<Card.Title><h2 id="estimate-heading">{selectedDungeon?.name ?? 'Dungeon'} {difficulty}</h2></Card.Title>
-					<Card.Description>
-						{clearTime === null ? 'Enter a clear time to calculate Ely per hour.' : `${formatNumber(3600 / clearTime)} expected clears per hour.`}
-					</Card.Description>
-					{#if hasProvisionalServicePrice || hasProvisionalCustomerLockAssumptions}
-						<div class="flex flex-wrap gap-2">
-							{#if hasProvisionalServicePrice}
-								<Badge variant="outline">Service price provisional</Badge>
-							{/if}
-							{#if hasProvisionalCustomerLockAssumptions}
-								<Badge variant="outline">Customer lock count provisional</Badge>
-							{/if}
-						</div>
-					{/if}
-				</Card.Header>
-				<Card.Content>
-					<div aria-live="polite">
-						{#if !clearTimeTouched}
-							<div class="flex min-h-44 flex-col items-center justify-center gap-3 text-center">
-								<Clock3Icon class="size-8 text-muted-foreground" aria-hidden="true" />
-								<p class="font-medium">Add your clear time</p>
-								<p class="max-w-xs text-sm text-muted-foreground">
-									Your dungeon, difficulty, buffs, and custom prices are saved automatically.
-								</p>
-							</div>
-						{:else if timeError || invalidOverrideIds.length > 0 || calculationError || calculation === null}
-							<Alert.Root>
-								<AlertTriangleIcon aria-hidden="true" />
-								<Alert.Title>{calculationError ? 'Calculation error' : 'Estimate unavailable'}</Alert.Title>
-								<Alert.Description>
-									{timeError ??
-										(invalidOverrideIds.length > 0
-											? 'Correct the invalid price override before calculating.'
-											: calculationError ?? 'The estimate could not be calculated.')}
-								</Alert.Description>
-							</Alert.Root>
-						{:else if calculation.estimateState === 'blocked'}
-							<Alert.Root>
-								<AlertTriangleIcon aria-hidden="true" />
-								<Alert.Title>Buff price required</Alert.Title>
-								<Alert.Description>
-									Add a price override for every selected unpriced buff before net Ely/hour can be
-									calculated.
-								</Alert.Description>
-							</Alert.Root>
-							<dl class="mt-5 grid grid-cols-2 gap-4">
-								<div>
-									<dt class="text-xs text-muted-foreground">Clears / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">{formatNumber(calculation.clearsPerHour)}</dd>
-								</div>
-								<div>
-									<dt class="text-xs text-muted-foreground">Known rewards / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">
-										{formatEly(calculation.perHour.rewardProceedsBeforeBuffsEly)}
-									</dd>
-								</div>
-							</dl>
-						{:else}
-							<div class="flex flex-wrap items-center gap-2">
-								<Badge variant={calculation.estimateState === 'complete' ? 'secondary' : 'outline'}>
-									{estimateStateLabel(calculation.estimateState)}
-								</Badge>
-								{#if calculation.overriddenPriceIds.length > 0}
-									<Badge variant="outline">Custom prices</Badge>
-								{/if}
-							</div>
-							<dl class="primary-metrics mt-5 grid gap-3 sm:grid-cols-2">
-								<div class="metric-primary rounded-lg border p-3">
-									<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										Direct-market net / hour
-									</dt>
-									<dd class="metric-value mt-1 break-words">
-										{formatEly(calculation.perHour.directNetEly)}
-									</dd>
-									<dd class="mt-2 text-xs text-muted-foreground">Sell every marketable reward.</dd>
-								</div>
-								<div class="metric-primary rounded-lg border p-3">
-									<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										Potential service-first net / hour
-									</dt>
-									<dd class="metric-value mt-1 break-words">
-										{formatEly(calculation.perHour.potentialNetEly)}
-									</dd>
-									<dd class="mt-2 text-xs text-muted-foreground">
-										Allocate service inputs once, then sell only the remainder.
-									</dd>
-								</div>
-							</dl>
-							{#if calculation.isLowerBound}
-								<p class="mt-2 text-xs text-muted-foreground">
-									Known-value lower bound; pending mechanics and income prices are excluded.
-								</p>
-							{/if}
-
-							<dl class="secondary-metrics mt-6 grid grid-cols-2 gap-x-4 gap-y-5">
-								<div>
-									<dt class="text-xs text-muted-foreground">Service strategy net / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">
-										{formatEly(calculation.perHour.potentialServiceContributionEly)}
-									</dd>
-								</div>
-								<div>
-									<dt class="text-xs text-muted-foreground">Clears / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">{formatNumber(calculation.clearsPerHour)}</dd>
-								</div>
-								<div>
-									<dt class="text-xs text-muted-foreground">Service-first market remainder</dt>
-									<dd class="mt-1 font-medium tabular-nums">
-										{formatEly(calculation.perHour.serviceFirstMarketNetBeforeBuffsEly)}
-									</dd>
-								</div>
-								<div>
-									<dt class="text-xs text-muted-foreground">Buff cost / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">{formatEly(calculation.perHour.buffCostEly)}</dd>
-								</div>
-								<div>
-									<dt class="text-xs text-muted-foreground">Direct-market fee / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">{formatEly(calculation.perHour.marketFeeEly)}</dd>
-								</div>
-								<div>
-									<dt class="text-xs text-muted-foreground">Provider upgrade costs / hour</dt>
-									<dd class="mt-1 font-medium tabular-nums">
-										{formatEly(calculation.perHour.serviceProviderCostEly)}
-									</dd>
-								</div>
-							</dl>
-						{/if}
-					</div>
-				</Card.Content>
-				<Card.Footer class="flex-wrap justify-between gap-2">
-					<Badge variant="outline">Snapshot {formatDate(data.snapshot.asOf)}</Badge>
-					<Badge variant="outline">{data.catalog.market.currency}</Badge>
-				</Card.Footer>
-			</Card.Root>
-		</aside>
-		{/snippet}
 	</div>
-
-	<section class="breakdown-section mt-8" aria-labelledby="breakdown-heading">
-		<Card.Root class="ledger-card breakdown-card">
-			<Card.Header>
-				<p class="section-kicker">03 · Audit the estimate</p>
-				<Card.Title><h2 id="breakdown-heading">Earnings breakdown</h2></Card.Title>
-				<Card.Description>
-					Reward and buff rows will reconcile the known per-clear and hourly estimate.
-				</Card.Description>
-			</Card.Header>
-			<Card.Content class="flex flex-col gap-8">
-				{#if calculation && clearTime}
-					<div class="min-w-0">
-						<div class="flex flex-wrap items-end justify-between gap-2">
-							<div>
-								<h3>Rewards</h3>
-								<p class="mt-1 text-xs text-muted-foreground">
-									Expected quantities stay fractional and already include applicable D5 bonus-bag rewards;
-									no extra item-drop multiplier is applied.
-								</p>
-							</div>
-							<Badge variant="outline">{calculation.rewardRows.length} rows</Badge>
-						</div>
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-						<div
-							class="ledger-table-scroll mt-3 overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
-							role="region"
-							aria-label="Scrollable reward earnings breakdown"
-							tabindex="0"
-						>
-							<Table.Root class="min-w-[68rem]">
-								<Table.Caption class="sr-only">
-									Expected reward values for {selectedDungeon?.name} {difficulty}
-								</Table.Caption>
-								<Table.Header>
-									<Table.Row>
-										<Table.Head>Reward</Table.Head>
-										<Table.Head>Route</Table.Head>
-										<Table.Head class="text-end">Expected / clear</Table.Head>
-										<Table.Head class="text-end">To services / clear</Table.Head>
-										<Table.Head class="text-end">Remainder / clear</Table.Head>
-										<Table.Head class="text-end">Unit price</Table.Head>
-										<Table.Head class="text-end">Direct net / clear</Table.Head>
-										<Table.Head class="text-end">Service-first net / hour</Table.Head>
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									{#each calculation.rewardRows as row (row.itemId)}
-										<Table.Row>
-											<Table.Cell>
-												<div class="flex min-w-48 items-center gap-2">
-													{#if row.icon}
-														<img src={row.icon} alt="" class="size-8 shrink-0 object-contain" />
-													{/if}
-													<div>
-														<p class="font-medium">{row.name}</p>
-														<div class="mt-1 flex flex-wrap gap-1">
-															{#if row.bonusRate > 0}
-																<Badge variant="secondary">+{formatNumber(row.bonusRate * 100)}%</Badge>
-															{/if}
-															{#if row.missingMechanicIds.length > 0}
-																<Badge variant="outline">Mechanics pending</Badge>
-															{/if}
-															{#if row.missingPriceIds.length > 0}
-																<Badge variant="outline">Price pending</Badge>
-															{/if}
-														</div>
-													</div>
-												</div>
-											</Table.Cell>
-											<Table.Cell><Badge variant="outline">{routeLabel(row.route)}</Badge></Table.Cell>
-											<Table.Cell class="text-end tabular-nums">
-												{#if row.effectiveExpectedPerClear === null}
-													Pending
-												{:else if row.bonusRate > 0}
-													<span title={`Base average ${formatNumber(row.baseExpectedPerClear)}`}>
-														{formatNumber(row.effectiveExpectedPerClear)}
-													</span>
-												{:else}
-													{formatNumber(row.effectiveExpectedPerClear)}
-												{/if}
-											</Table.Cell>
-											<Table.Cell class="text-end tabular-nums">
-												{formatNumber(row.allocatedToServicesPerClear)}
-											</Table.Cell>
-											<Table.Cell class="text-end tabular-nums">
-												{formatNumber(row.remainingAfterServicesPerClear)}
-											</Table.Cell>
-											{#if row.route === 'market'}
-												<Table.Cell class="text-end tabular-nums">
-													{formatEly(row.unitPriceEly)}
-													<p class="mt-1 text-xs text-muted-foreground">{priceSourceLabel(row.priceSource)}</p>
-													{#if row.conversionCostPerUnitEly > 0}
-														<p class="mt-1 text-xs text-muted-foreground">
-															Conversion: {formatEly(row.conversionCostPerUnitEly)} / unit
-														</p>
-													{/if}
-												</Table.Cell>
-												<Table.Cell class="text-end tabular-nums">{formatEly(row.netPerClearEly)}</Table.Cell>
-												<Table.Cell class="text-end font-medium tabular-nums">
-													{formatEly(row.serviceFirstNetPerHourEly)}
-												</Table.Cell>
-											{:else}
-												<Table.Cell class="text-end">—</Table.Cell>
-												<Table.Cell class="text-end">—</Table.Cell>
-												<Table.Cell class="text-end">—</Table.Cell>
-											{/if}
-										</Table.Row>
-									{/each}
-								</Table.Body>
-							</Table.Root>
-						</div>
-					</div>
-
-					<div class="min-w-0">
-						<div class="flex flex-wrap items-end justify-between gap-2">
-							<div>
-								<h3>Potential service-first strategy</h3>
-								<p class="mt-1 text-xs text-muted-foreground">
-									Inputs are allocated in listed order; only leftovers remain in market income.
-								</p>
-							</div>
-							<Badge variant="outline">{calculation.serviceStrategyRows.length} paths</Badge>
-						</div>
-						{#if calculation.serviceStrategyRows.length > 0}
-							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-							<div
-								class="ledger-table-scroll mt-3 overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
-								role="region"
-								aria-label="Scrollable potential service strategy breakdown"
-								tabindex="0"
-							>
-								<Table.Root class="min-w-[68rem]">
-									<Table.Caption class="sr-only">Potential service-first upgrade paths</Table.Caption>
-									<Table.Header>
-										<Table.Row>
-											<Table.Head>Service path</Table.Head>
-											<Table.Head class="text-end">Services / clear</Table.Head>
-											<Table.Head>Inputs consumed / clear</Table.Head>
-											<Table.Head class="text-end">Customer pays</Table.Head>
-											<Table.Head class="text-end">Provider cost</Table.Head>
-											<Table.Head class="text-end">Potential net / hour</Table.Head>
-										</Table.Row>
-									</Table.Header>
-								<Table.Body>
-									{#each calculation.serviceStrategyRows as row (row.strategyId)}
-										<Table.Row>
-											<Table.Cell>
-												<div class="min-w-52">
-													<p class="font-medium">{row.name}</p>
-													<div class="mt-1 flex flex-wrap gap-1">
-														<Badge variant={row.status === 'confirmed' ? 'secondary' : 'outline'}>
-															{row.status === 'confirmed' ? 'Confirmed' : 'Provisional'}
-														</Badge>
-														{#if row.customerSuppliedSealLocks > 0}
-															<Badge variant="outline">
-																Customer: {row.customerSuppliedSealLocks} locks (provisional)
-															</Badge>
-														{/if}
-														{#if row.customerSuppliedEquipment}
-															<Badge variant="outline">Customer equipment</Badge>
-														{/if}
-													</div>
-												</div>
-											</Table.Cell>
-											<Table.Cell class="text-end tabular-nums">
-												{formatNumber(row.servicesPerClear)}
-											</Table.Cell>
-											<Table.Cell>
-												<ul class="flex min-w-64 flex-col gap-1 text-xs">
-													{#each row.inputs as input (input.itemId)}
-														<li>
-															{input.name}: {formatNumber(input.consumedPerClear)} used,
-															{formatNumber(input.remainingAfterPerClear)} left
-														</li>
-													{/each}
-												</ul>
-											</Table.Cell>
-											<Table.Cell class="text-end tabular-nums">
-												{formatEly(row.customerPricePerServiceEly)}
-												<p class="mt-1 text-xs text-muted-foreground">per service</p>
-											</Table.Cell>
-											<Table.Cell class="text-end tabular-nums">
-												{formatEly(row.providerElyCostPerServiceEly)}
-												<p class="mt-1 text-xs text-muted-foreground">per service</p>
-											</Table.Cell>
-											<Table.Cell class="text-end font-medium tabular-nums">
-												{formatEly(row.netPerHourEly)}
-											</Table.Cell>
-										</Table.Row>
-									{/each}
-								</Table.Body>
-								</Table.Root>
-							</div>
-						{:else}
-							<p class="mt-3 text-sm text-muted-foreground">No maintained service path for this profile.</p>
-						{/if}
-					</div>
-
-					<div class="min-w-0">
-						<div class="flex flex-wrap items-end justify-between gap-2">
-							<div>
-								<h3>Buff cost breakdown</h3>
-								<p class="mt-1 text-xs text-muted-foreground">
-									Optional costs appear first, followed by the essential baseline. Costs are normalized to one hour.
-								</p>
-							</div>
-							<Badge variant="outline">{calculation.buffRows.length} buffs</Badge>
-						</div>
-						{#if calculation.buffRows.length > 0}
-							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-							<div
-								class="ledger-table-scroll mt-3 overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>[data-slot=table-container]]:overflow-visible"
-								role="region"
-								aria-label="Scrollable buff cost breakdown"
-								tabindex="0"
-							>
-								<Table.Root class="min-w-[42rem]">
-									<Table.Caption class="sr-only">Universal buff costs</Table.Caption>
-									<Table.Header>
-										<Table.Row>
-											<Table.Head>Buff</Table.Head>
-											<Table.Head class="text-end">Duration</Table.Head>
-											<Table.Head class="text-end">Consumables / use</Table.Head>
-											<Table.Head class="text-end">Unit cost</Table.Head>
-											<Table.Head class="text-end">Cost / hour</Table.Head>
-										</Table.Row>
-									</Table.Header>
-									<Table.Body>
-										{#each calculation.buffRows as row (row.buffId)}
-											<Table.Row>
-												<Table.Cell>
-													<div class="flex min-w-52 items-center gap-2">
-														{#if row.icon}
-															<img src={row.icon} alt="" class="size-8 shrink-0 object-contain" />
-														{/if}
-														<div>
-															<p class="font-medium">{row.name}</p>
-													<Badge variant="outline" class="mt-1">{buffPriceSourceLabel(row)}</Badge>
-														</div>
-													</div>
-												</Table.Cell>
-												<Table.Cell class="text-end tabular-nums">{formatNumber(row.durationSeconds / 60)} min</Table.Cell>
-												<Table.Cell class="text-end tabular-nums">{formatNumber(row.consumablesPerActivation)}</Table.Cell>
-												<Table.Cell class="text-end tabular-nums">{formatEly(row.unitPriceEly)}</Table.Cell>
-												<Table.Cell class="text-end font-medium tabular-nums">{formatEly(row.costPerHourEly)}</Table.Cell>
-											</Table.Row>
-										{/each}
-									</Table.Body>
-								</Table.Root>
-							</div>
-						{/if}
-					</div>
-				{:else}
-					<p class="text-sm text-muted-foreground">Enter a valid clear time to view the breakdown.</p>
-				{/if}
-			</Card.Content>
-		</Card.Root>
-	</section>
-
-	<Alert.Root class="scope-note mt-8">
-		<InfoIcon aria-hidden="true" />
-		<Alert.Title class="min-w-0">What this estimate includes</Alert.Title>
-		<Alert.Description class="min-w-0">
-			<p>
-				Tradable rewards deduct the 1% marketplace fee and any required material-conversion cost.
-				Service income deducts only provider-paid NPC Ely upgrade costs; the customer supplies the
-				equipment and Seal Locks. Finding a buyer, enchanting profit, and sell-through time remain
-				outside this estimate.
-			</p>
-			<div class="mt-3 flex flex-wrap gap-3">
-				{#each data.catalog.sources as source (source.id)}
-					{#if source.url}
-						<Button
-							href={source.url}
-							target="_blank"
-							rel="noreferrer"
-							variant="link"
-							size="sm"
-							class="h-auto max-w-full min-w-0 justify-start whitespace-normal text-left"
-						>
-							{source.title}
-							<ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
-						</Button>
-					{/if}
-				{/each}
+	<details class="info" bind:this={info}>
+		<summary><Info size={16} /> How estimates work <ChevronDown size={16} /></summary>
+		<div class="explanation">
+			<div>
+				<h3>Direct market</h3>
+				<p>
+					Sell all tradable rewards at Global prices from {snapshotDate}, or use your custom prices. Each
+					sale deducts the {quantity(data.catalog.market.feeRate * 100)}% market fee and any material
+					conversion cost.
+				</p>
 			</div>
-		</Alert.Description>
-	</Alert.Root>
+			<div>
+				<h3>Potential service-first</h3>
+				<p>
+					Reserve materials for upgrades, then sell the rest. You pay NPC upgrade costs. The customer
+					supplies equipment and Seal Locks. Finding buyers, sell-through time and enchanting profit are
+					excluded.
+				</p>
+			</div>
+			<div>
+				<h3>Universal buffs</h3>
+				<p>
+					Both estimates subtract hourly buff costs and assume capped item drop rate. Advanced Premium
+					Syrup uses the cheaper of its direct price or two Premium Syrups.
+				</p>
+			</div>
+		</div>
+		<h3>Buff guide</h3>
+		<div class="explanation">
+			{#each [...optionalBuffsInDisplayOrder, ...essentialBuffs] as buff (buff.id)}
+				<div>
+					<h4><img src={buff.icon} alt="" />{buff.name}</h4>
+					<small
+						>{buff.essential ? 'Essential' : buff.standardPreset ? 'Standard preset' : 'Optional'} · {quantity(
+							buff.durationSeconds / 60
+						)} min · {buffPriceLabel(buff)}</small
+					>
+					<p>{buff.description}</p>
+				</div>
+			{/each}
+		</div>
+		<h3>Sources</h3>
+		<div class="links">
+			{#each data.catalog.sources as source (source.id)}
+				{#if source.url}
+					<a href={source.url} target="_blank" rel="noreferrer"
+						>{source.title} <ExternalLink size={14} /></a
+					>
+				{/if}
+			{/each}
+		</div>
+	</details>
 </div>
 
+<PriceSheet
+	bind:open={assumptionsOpen}
+	bind:overrides
+	bind:drafts
+	{snapshotDate}
+	prices={editablePriceEntries}
+	{priceLabel}
+	selected={selectedPriceIds}
+	invalid={review.invalid}
+	missing={missingPriceEntries.map((price) => price.itemId)}
+/>
+
 <style>
-	.dungeon-ledger {
-		--ledger-canvas: #f1f3f1;
-		--ledger-paper: #ffffff;
-		--ledger-ink: #1b1915;
-		--ledger-muted-ink: #66716c;
-		--ledger-rule: #ccd5d0;
-		--ledger-copper: #9b5538;
-		--ledger-copper-deep: #78442d;
-		--ledger-copper-wash: #f2dfca;
-		--ledger-evergreen: #173f37;
-		--ledger-evergreen-soft: #214b43;
-		--ledger-gold: #f0c278;
-		--background: var(--ledger-canvas);
-		--foreground: var(--ledger-ink);
-		--card: var(--ledger-paper);
-		--card-foreground: var(--ledger-ink);
-		--popover: var(--ledger-paper);
-		--popover-foreground: var(--ledger-ink);
-		--primary: #2d2822;
-		--primary-foreground: #fffaf0;
-		--secondary: var(--ledger-copper-wash);
-		--secondary-foreground: var(--ledger-copper-deep);
-		--muted: #e8ece9;
-		--muted-foreground: var(--ledger-muted-ink);
-		--accent: #dfe7e2;
-		--accent-foreground: #513824;
-		--border: var(--ledger-rule);
-		--input: #c5d0ca;
-		--ring: #b97849;
+	.earnings {
+		container: earnings / inline-size;
+	}
+	.calculator {
+		display: grid;
+		grid-template-columns: minmax(340px, 36%) minmax(0, 1fr);
+		align-items: start;
+		gap: 22px;
+	}
+	.output {
+		display: grid;
+		gap: 20px;
+		min-width: 0;
+	}
+	.controls,
+	.strip,
+	.issues,
+	.preview {
+		background: var(--ui);
+		border: 1px solid var(--panel-stroke);
+		border-radius: 17px;
+		min-width: 0;
+	}
+	.preview {
+		padding: 23px;
+	}
+	.preview .between {
+		flex-wrap: wrap;
+	}
+	.preview table {
+		width: 100%;
+		margin-top: 14px;
+		text-align: left;
+		font-size: 0.9375rem;
+	}
+	.preview th,
+	.preview td {
+		border-bottom: 1px solid var(--line);
+		height: 64px;
+		padding: 8px 12px 8px 0;
+		font-weight: 530;
+	}
+	.preview th:last-child,
+	.preview td:last-child {
+		padding-right: 0;
+		text-align: right;
+		white-space: nowrap;
+	}
+	.preview thead th {
+		color: var(--muted);
+		height: 48px;
+		font-size: 0.875rem;
+	}
+	.preview td span {
+		display: inline-block;
+		font-size: 0.8125rem;
+		color: var(--lit);
+		background: var(--shade);
+		padding: 4px 9px;
+		border-radius: 6px;
+	}
+	.preview .market {
+		color: var(--ice);
+		background: color-mix(in srgb, var(--ice) 15%, var(--ui));
+	}
+	.preview p {
+		display: flex;
+		gap: 9px;
+		align-items: center;
+		color: var(--soft);
+		background: var(--subtle);
+		padding: 12px 15px;
+		border-radius: 9px;
+		font-size: 0.875rem;
+		margin-top: 20px;
+	}
+	.preview :global(svg) {
+		flex: none;
+	}
+	.controls {
+		container-type: inline-size;
+	}
+	.meta,
+	.reset,
+	.time-head,
+	.time,
+	.between,
+	.none,
+	.buff,
+	.more,
+	summary,
+	.strip,
+	.strip-totals,
+	#edit-run,
+	h4,
+	.links a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.meta {
+		font-size: 0.875rem;
+		color: var(--soft);
+		min-height: 38px;
+	}
+	.meta:hover {
+		color: var(--lit);
+	}
+	h2 {
+		font-size: 1.1875rem;
+		letter-spacing: -0.035em;
+		font-weight: 670;
+		line-height: 1.15;
+	}
+	small {
+		font-size: 0.875rem;
+		color: var(--soft);
+	}
+	.between {
+		justify-content: space-between;
+	}
+	.setup {
+		padding: 21px 23px;
+	}
+	.reset {
+		font-size: 0.875rem;
+		font-weight: 540;
+		color: var(--lit);
+		gap: 8px;
+		padding: 7px;
+		margin: -7px -7px -7px 0;
+		border-radius: 7px;
+	}
+	.reset:hover,
+	.more:hover,
+	summary:hover,
+	.buff:is(label):hover,
+	.none:hover,
+	#edit-run:hover {
+		color: var(--ink);
+		background-color: var(--hover);
+	}
+	.where {
+		margin: 19px 0 16px;
+	}
+	.where :global([data-slot='select-trigger']) {
 		position: relative;
 		isolation: isolate;
-		font-kerning: normal;
-		font-variant-ligatures: common-ligatures;
-		color: var(--ledger-ink);
-		color-scheme: light;
-		background:
-			linear-gradient(90deg, rgb(41 59 50 / 0.04) 1px, transparent 1px) 0 0 / 40px 40px,
-			var(--ledger-canvas);
-	}
-
-	.ledger-hero {
-		position: relative;
-		grid-template-areas:
-			'copy art'
-			'rules art';
-		grid-template-columns: minmax(0, 1.3fr) minmax(18rem, 0.7fr);
-		align-items: stretch;
-		gap: 1rem 2.5rem;
-		min-width: 0;
-		padding-block: 1.75rem;
-		border-block: 1px solid var(--ledger-rule);
-	}
-
-	.hero-copy {
-		grid-area: copy;
-		align-self: end;
-		min-width: 0;
-	}
-
-	.hero-content {
-		min-width: 0;
-	}
-
-	.hero-mark {
-		width: 2.75rem;
-		height: 2.75rem;
-		margin-top: 0.35rem;
-		border: 1px solid #b97849;
-		border-radius: 50%;
-		background: transparent;
-		color: #8d4e31;
-	}
-
-	.hero-eyebrow {
-		row-gap: 0.4rem;
-	}
-
-	.hero-kicker,
-	.section-kicker {
-		font-size: 0.66rem;
-		font-weight: 750;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--ledger-copper);
-	}
-
-	.hero-title {
-		max-width: 9ch;
-		font-family: var(--font-serif);
-		font-size: clamp(2.8rem, 4.5vw, 4.7rem);
-		font-weight: 500;
-		letter-spacing: -0.025em;
-		line-height: 0.96;
-	}
-
-	.hero-description {
-		max-width: 38rem;
-		font-size: 0.92rem;
-		line-height: 1.7;
-		color: var(--ledger-muted-ink);
-	}
-
-	.hero-rules {
-		grid-area: rules;
-		align-self: start;
-		justify-content: flex-start;
-		max-width: none;
-	}
-
-	.hero-art {
-		position: relative;
-		grid-area: art;
-		min-width: 0;
-		min-height: 15rem;
-		margin: 0;
+		height: 78px;
+		width: 100%;
+		border-radius: 12px;
+		padding: 0 13px 0 16px;
 		overflow: hidden;
-		border: 1px solid #8d654d;
-		background: #b97849;
+		text-align: left;
+		border: 1px solid #54577e;
+		color: #faf9ff;
+		background: #272451;
 	}
-
-	.hero-art::after {
-		content: '';
+	.where :global([data-slot='select-trigger']:hover) {
+		border-color: #a091e0;
+	}
+	.where :global([data-slot='select-trigger'] svg) {
+		width: 29px;
+		height: 29px;
+		padding: 6px;
+		color: #e9e5ff;
+		background: #161a36bf;
+		border-radius: 9px;
+	}
+	.scene {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, transparent 38%, rgb(40 24 14 / 0.72));
+		z-index: -1;
+		background:
+			linear-gradient(90deg, #262451 5%, #272451aa 48%, #20234624),
+			url(/art/bg_map4.jpg) 68% 12%/248% auto;
+	}
+	.scene[data-dungeon='emeraldia'] {
+		filter: hue-rotate(-94deg);
+	}
+	.scene[data-dungeon='wings-of-icarus'] {
+		filter: hue-rotate(65deg);
+	}
+	.scene[data-dungeon='likimo-pelke'] {
+		filter: hue-rotate(35deg);
+	}
+	.other-boss {
+		position: absolute;
+		width: min(35%, 105px);
+		right: 14%;
+		top: -7%;
+		z-index: -1;
+		filter: drop-shadow(0 0 6px #110a2555);
+	}
+	.other-boss[data-dungeon='emeraldia'] {
+		right: 12%;
+		top: -6%;
+	}
+	.other-boss[data-dungeon='wings-of-icarus'] {
+		width: min(36%, 112px);
+		top: -15%;
+		right: 17%;
+	}
+	.boss {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		width: 52%;
+		right: 0;
+		z-index: -1;
+		background: url(/art/bg_boss3.jpg) 77% 23%/330% auto;
+		mask-image: linear-gradient(90deg, transparent, black 30% 70%, transparent);
+	}
+	.place b {
+		display: block;
+		font-size: 1.1875rem;
+		line-height: 1.4;
+		font-weight: 750;
+	}
+	.place small {
+		display: block;
+		margin-top: 3px;
+		color: #d2d6ef;
+	}
+	.entry {
+		display: grid;
+		gap: 2px;
+		margin-block: 3px;
+	}
+	.entry small {
+		font-size: 0.8125rem;
+	}
+	.thumb {
+		width: 44px;
+		height: 44px;
+		background: #394271;
+		object-fit: cover;
+		border-radius: 7px;
+	}
+	.numbers {
+		display: grid;
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.15fr);
+		gap: 15px;
+		font-size: 0.875rem;
+		font-weight: 540;
+		color: color-mix(in srgb, var(--ink) 70%, var(--soft));
+	}
+	.numbers :global([data-slot='field']) {
+		gap: 7px;
+		min-width: 0;
+	}
+	.time-head {
+		gap: 4px;
+	}
+	.time-head button {
+		padding: 5px;
+		margin: -5px;
+		margin-left: -3px;
+		color: var(--muted);
+	}
+	.time-head button:hover {
+		color: var(--lit);
+	}
+	.time {
+		gap: 7px;
+		min-width: 0;
+	}
+	.time :global([data-slot='input-group']),
+	.numbers :global([data-slot='toggle-group']) {
+		height: 44px;
+		border-radius: 9px;
+		background: var(--field);
+		border: 1px solid var(--control);
+	}
+	.numbers :global([data-slot='toggle-group']) {
+		padding: 3px;
+		width: 100%;
+	}
+	.numbers :global([data-slot='toggle-group-item']) {
+		flex: 1;
+		height: 100%;
+		border-radius: 6px;
+		font-size: 0.9375rem;
+		min-width: 0;
+	}
+	.numbers :global([data-state='on']) {
+		background: linear-gradient(#605095, #514282);
+		color: #f4ecff;
+		font-weight: 640;
+		box-shadow: inset 0 0 0 1px #806abe;
+	}
+	.time :global(input) {
+		height: 100%;
+		padding: 0 0 0 11px;
+		font-size: 1.0625rem;
+		color: var(--ink);
+	}
+	.time :global([data-slot='input-group-addon']) {
+		padding-inline: 2px 11px;
+		font-size: 0.8125rem;
+		color: var(--soft);
+		font-weight: 460;
+	}
+	.time :global([data-slot='input-group']:has([aria-invalid='true'])) {
+		border-color: var(--negative);
+	}
+	.time :global([data-slot='input-group']:focus-within) {
+		border-color: var(--lit);
+	}
+	.hint {
+		display: block;
+		font-size: 0.8125rem;
+		margin-top: 12px;
+		color: var(--soft);
+	}
+	.invalid {
+		color: var(--negative);
+	}
+	.confirm,
+	.issues {
+		padding: 12px;
+		font-size: 0.875rem;
+		color: var(--soft);
+		background: var(--subtle);
+		margin-top: 14px;
+		border-radius: 10px;
+	}
+	.confirm button,
+	.issues button {
+		padding-block: 6px;
+		margin-right: 12px;
+		margin-top: 6px;
+		color: var(--lit);
+		font-weight: 620;
+	}
+	.confirm button:hover,
+	.issues button:hover {
+		text-decoration: underline;
+	}
+	.issues {
+		margin: 0;
+		padding: 16px 18px;
+	}
+	.issues p + b {
+		margin-top: 12px;
+	}
+	.issues p + p {
+		margin-top: 5px;
+	}
+	.issues b {
+		display: block;
+		margin-bottom: 4px;
+		color: var(--warm);
+	}
+	.buffs {
+		padding: 19px 23px 8px;
+		border-block: 1px solid var(--line);
+	}
+	.buffs h2 small {
+		font-weight: 630;
+		color: var(--lit);
+		letter-spacing: -0.01em;
+	}
+	.grouping {
+		margin: 16px 0 4px;
+		font-size: 0.875rem;
+		font-weight: 630;
+	}
+	.none {
+		font-size: 0.8125rem;
+		font-weight: 460;
+		color: var(--soft);
+		gap: 6px;
+		padding: 5px 7px;
+		margin: -5px -7px -5px 0;
+		border-radius: 6px;
+	}
+	label,
+	label input {
+		cursor: pointer;
+	}
+	.buff,
+	.baseline summary {
+		min-height: 42px;
+		font-size: 0.875rem;
+		gap: 11px;
+		font-weight: 550;
+		color: var(--soft);
+		border-radius: 7px;
+	}
+	.buff {
+		padding: 4px 6px;
+		margin-inline: -6px;
+		overflow-wrap: anywhere;
+	}
+	.buff img,
+	h4 img {
+		width: 25px;
+		height: 25px;
+		image-rendering: pixelated;
+		flex: none;
+	}
+	.chosen {
+		color: var(--ink);
+	}
+	.buff > small,
+	.baseline small,
+	.more small {
+		margin-left: auto;
+		flex: none;
+	}
+	.tick {
+		display: grid;
+		flex: none;
+		place-items: center;
+		position: relative;
+	}
+	.tick :global(svg) {
+		position: absolute;
+		color: var(--on-button);
 		pointer-events: none;
 	}
-
-	.hero-art img {
+	.buff input,
+	.none input {
+		appearance: none;
+		width: 17px;
+		height: 17px;
+		flex: none;
+		border: 1px solid var(--dim);
+		background: var(--field);
+		border-radius: 50%;
+	}
+	.none input {
+		height: 16px;
+		width: 16px;
+	}
+	.buff input:checked,
+	.none input:checked {
+		background: var(--button);
+		border: 2px solid var(--button);
+		box-shadow: inset 0 0 0 3px var(--ui);
+	}
+	.buff input[type='checkbox'] {
+		border-radius: 5px;
+		box-shadow: none;
+	}
+	.optional,
+	.baseline {
+		margin-top: 8px;
+		border-top: 1px solid var(--line);
+		border-radius: 0;
+	}
+	.optional {
+		padding-top: 9px;
+		min-height: 49px;
+	}
+	.baseline summary {
+		min-height: 49px;
+	}
+	.baseline summary :global(svg:first-child) {
+		margin-right: 7px;
+		flex: none;
+	}
+	.essential {
+		color: var(--ink);
+	}
+	.essential span small {
 		display: block;
+		font-size: 0.8125rem;
+		font-weight: 490;
+	}
+	.more {
+		height: 60px;
+		padding: 0 23px;
+		font-size: 0.9375rem;
+		font-weight: 590;
 		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transform: scale(1.28);
-		filter: sepia(0.18) saturate(0.82) contrast(1.05);
+		border-radius: 0 0 16px 16px;
 	}
-
-	.hero-art figcaption {
-		position: absolute;
-		z-index: 1;
-		right: 1rem;
-		bottom: 0.9rem;
-		left: 1rem;
-		display: flex;
-		flex-direction: column;
-		color: #fffaf0;
+	.more :global(svg:last-child) {
+		margin-left: auto;
 	}
-
-	.hero-art figcaption span,
-	.hero-art figcaption small {
-		font-size: 0.68rem;
-		font-weight: 650;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: rgb(255 250 240 / 0.9);
+	.more small.invalid {
+		color: var(--negative);
 	}
-
-	.hero-art figcaption strong {
-		margin-block: 0.08rem;
-		font-family: var(--font-serif);
-		font-size: 1.2rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
-		line-height: 1.05;
+	.more small {
+		color: var(--lit);
+		font-size: 0.8125rem;
 	}
-
-	.hero-title,
-	.hero-art figcaption strong,
-	.dungeon-ledger :global(.ledger-card [data-slot='card-title']),
-	.dungeon-ledger :global(.metric-value),
-	.breakdown-section h3 {
-		font-kerning: normal;
-		font-variant-ligatures: common-ligatures;
-		font-variant-numeric: lining-nums;
+	.calculator.wide {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
 	}
-
-	.workspace-grid {
-		gap: 1.5rem;
-		grid-template-columns: minmax(0, 1.52fr) minmax(22rem, 0.82fr);
-		grid-template-areas:
-			'setup estimate'
-			'buffs estimate'
-			'notices estimate';
-	}
-
-	.controls-stack {
-		display: contents;
-	}
-
-	.dungeon-ledger :global(.setup-card) {
-		grid-area: setup;
-	}
-
-	.estimate-panel {
-		grid-area: estimate;
-		min-width: 0;
-	}
-
-	.dungeon-ledger :global(.buffs-card) {
-		grid-area: buffs;
-	}
-
-	.notice-stack {
-		grid-area: notices;
-	}
-
-	.dungeon-ledger :global(.ledger-card) {
-		overflow: hidden;
-		border: 1px solid var(--ledger-rule);
-		border-radius: 0.25rem;
-		box-shadow: 0 10px 30px rgb(30 55 47 / 0.05);
-	}
-
-	.dungeon-ledger :global(.ledger-card > [data-slot='card-header']) {
-		padding-top: 1.35rem;
-	}
-
-	.dungeon-ledger :global(.ledger-card [data-slot='card-title']) {
-		font-family: var(--font-serif);
-		font-size: 1.4rem;
-		font-weight: 500;
-		letter-spacing: -0.01em;
-		line-height: 1.15;
-	}
-
-	.section-kicker {
-		margin-bottom: 0.35rem;
-	}
-
-	.dungeon-ledger :global(.dungeon-summary) {
-		border-radius: 0;
-		background: var(--muted);
-	}
-
-	.dungeon-ledger :global(.dungeon-summary img) {
-		border: 1px solid rgb(120 68 45 / 0.18);
-	}
-
-	.dungeon-ledger :global(.buff-section),
-	.dungeon-ledger :global(.baseline-section) {
-		border-radius: 0.2rem;
-		background: color-mix(in oklab, var(--card) 92%, var(--muted));
-	}
-
-	.dungeon-ledger :global(.buff-option) {
+	.strip {
+		padding: 10px 18px 10px 10px;
+		gap: 17px;
 		flex-wrap: wrap;
-		align-items: flex-start;
-		padding: 0.7rem;
-		border: 1px solid transparent;
-		border-radius: 0.2rem;
-		transition:
-			border-color 150ms ease,
-			background-color 150ms ease,
-			box-shadow 150ms ease;
 	}
-
-	.dungeon-ledger :global(.buff-option > [data-slot='field-content']) {
-		min-width: 0;
+	.compact :global([data-slot='select-trigger']) {
+		gap: 10px;
+		border: none;
+		background: transparent;
+		padding: 0;
+		height: auto;
+		font-size: 1rem;
 	}
-
-	.dungeon-ledger :global(.buff-actions) {
-		flex-basis: 100%;
-		padding-inline-start: 2.75rem;
-		padding-inline-end: 0.75rem;
+	.portrait {
+		width: 49px;
+		height: 49px;
+		margin-right: 6px;
+		background: #394271;
+		object-fit: cover;
+		border-radius: 10px;
 	}
-
-	.dungeon-ledger :global(.buff-badges) {
-		min-width: 0;
+	.duration {
+		padding-left: 21px;
+		border-left: 1px solid var(--control);
+		word-break: break-all;
 	}
-
-	.dungeon-ledger :global(.buff-option[data-selected='true']) {
-		border-color: #ddbea6;
-		background: #f8eadc;
-		box-shadow: inset 3px 0 0 #b97849;
+	.strip-totals {
+		gap: 19px;
+		font-size: 0.875rem;
+		margin-left: auto;
+		flex-wrap: wrap;
 	}
-
-	.dungeon-ledger :global(.buff-option img),
-	.dungeon-ledger :global(.baseline-item img) {
-		filter: drop-shadow(0 3px 5px rgb(86 54 31 / 0.14));
+	.strip-totals b {
+		color: var(--lit);
+		font-size: 1.0625rem;
+		margin-left: 6px;
 	}
-
-	.dungeon-ledger :global(.baseline-item) {
-		border-radius: 0.2rem;
-		background: rgb(255 255 255 / 0.72);
+	.strip-totals span:last-child b {
+		color: var(--ice);
 	}
-
-	.dungeon-ledger :global(.estimate-card) {
-		--foreground: #fff9eb;
-		--card: var(--ledger-evergreen);
-		--card-foreground: #fff9eb;
-		--popover: var(--ledger-evergreen);
-		--popover-foreground: #fff9eb;
-		--primary: var(--ledger-gold);
-		--primary-foreground: #3b2a18;
-		--secondary: var(--ledger-gold);
-		--secondary-foreground: #3b2a18;
-		--muted: var(--ledger-evergreen-soft);
-		--muted-foreground: #c7d3cd;
-		--accent: #2b574e;
-		--accent-foreground: #fff9eb;
-		--border: #52736c;
-		--input: #52736c;
-		--ring: var(--ledger-gold);
-		background:
-			linear-gradient(135deg, rgb(255 255 255 / 0.035) 25%, transparent 25%) 0 0 / 18px 18px,
-			var(--ledger-evergreen);
-		border-color: var(--ledger-evergreen);
-		box-shadow: 0 20px 46px rgb(30 55 47 / 0.2);
+	#edit-run {
+		padding: 8px 13px;
+		font-size: 0.875rem;
+		border-radius: 9px;
+		border: 1px solid var(--control);
 	}
-
-	.estimate-eyebrow {
-		color: var(--ledger-gold);
+	.info {
+		margin-top: 16px;
+		color: var(--soft);
+		font-size: 0.875rem;
 	}
-
-	.dungeon-ledger :global(.estimate-card [data-slot='card-title']) {
-		font-size: 1.7rem;
-		line-height: 1.12;
-		color: #fff9eb;
+	.info summary {
+		padding: 9px 0;
+		width: fit-content;
+		border-radius: 8px;
 	}
-
-	.dungeon-ledger :global(.estimate-card [data-slot='card-footer']) {
-		border-radius: 0;
-		background: rgb(255 255 255 / 0.055);
+	summary::-webkit-details-marker {
+		display: none;
 	}
-
-	.dungeon-ledger :global(.metric-primary) {
-		border-color: rgb(240 194 120 / 0.32);
-		border-radius: 0.2rem;
-		background: rgb(255 251 240 / 0.055);
+	details[open] summary :global(svg:last-of-type) {
+		transform: rotate(180deg);
 	}
-
-	.dungeon-ledger :global(.metric-value) {
-		font-family: var(--font-serif);
-		font-size: 1.72rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
-		line-height: 1.05;
-		font-variant-numeric: lining-nums;
-		color: #f7d69f;
+	.explanation,
+	.links {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+		gap: 18px;
+		margin: 16px 0 22px;
 	}
-
-	.dungeon-ledger :global(.secondary-metrics) {
-		padding-top: 1.25rem;
-		border-top: 1px solid rgb(240 194 120 / 0.2);
+	.info h3,
+	.info h4 {
+		color: var(--ink);
+		font-size: 1rem;
+		padding: 3px 0;
+		font-weight: 620;
 	}
-
-	.breakdown-section h3 {
-		font-family: var(--font-serif);
-		font-size: 1.15rem;
-		font-weight: 500;
-		letter-spacing: -0.01em;
-		line-height: 1.15;
+	.info h4 {
+		font-size: 0.9375rem;
 	}
-
-	.ledger-table-scroll {
-		border: 1px solid var(--ledger-rule);
-		background: var(--ledger-paper);
+	.info p {
+		margin-top: 5px;
+		line-height: 1.5;
 	}
-
-	.dungeon-ledger :global(.breakdown-card [data-slot='table-head']) {
-		background: var(--muted);
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		color: #5d5044;
+	.info small,
+	.links a {
+		color: var(--lit);
 	}
-
-	.dungeon-ledger :global(.breakdown-card [data-slot='table-row']) {
-		border-color: var(--ledger-rule);
+	.links a:hover {
+		text-decoration: underline;
 	}
-
-	.dungeon-ledger :global(.breakdown-card [data-slot='table-row']:hover) {
-		background: color-mix(in oklab, var(--card) 86%, var(--muted));
+	.links :global(svg) {
+		flex: none;
 	}
-
-	.dungeon-ledger :global(.breakdown-card [data-slot='table-cell']:last-child) {
-		background: rgb(242 223 202 / 0.28);
-	}
-
-	.dungeon-ledger :global(.scope-note) {
-		border-color: #cfaa8c;
-		background: #fbf4e9;
-	}
-
-	:global(.ledger-sheet) {
-		--background: #ffffff;
-		--foreground: #1b1915;
-		--card: #ffffff;
-		--card-foreground: #1b1915;
-		--secondary: #f2dfca;
-		--secondary-foreground: #78442d;
-		--muted: #e8ece9;
-		--muted-foreground: #66716c;
-		--accent: #dfe7e2;
-		--accent-foreground: #513824;
-		--border: #ccd5d0;
-		--input: #c5d0ca;
-		--ring: #b97849;
-		color-scheme: light;
-	}
-
-	@media (max-width: 79.999rem) {
-		.workspace-grid {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-areas:
-				'setup'
-				'estimate'
-				'buffs'
-				'notices';
+	@media (max-height: 850px) and (min-width: 761px) {
+		.calculator {
+			grid-template-columns: minmax(330px, 38%) minmax(0, 1fr);
 		}
-
-		.ledger-hero {
-			grid-template-areas:
-				'copy'
-				'rules'
-				'art';
-			grid-template-columns: minmax(0, 1fr);
+		.output {
+			gap: 16px;
 		}
-
-		.hero-art {
-			min-height: 12rem;
+		.setup {
+			padding: 13px 17px;
+		}
+		.where {
+			margin-block: 10px;
+		}
+		.where :global([data-slot='select-trigger']) {
+			height: 64px;
+		}
+		.hint {
+			margin-top: 6px;
+		}
+		.buffs {
+			padding: 12px 17px 2px;
+		}
+		.buff {
+			min-height: 36px;
+		}
+		.grouping {
+			margin-top: 11px;
+		}
+		.optional,
+		.baseline,
+		.baseline summary {
+			margin-top: 3px;
+			min-height: 40px;
+		}
+		.more {
+			height: 48px;
+			padding-inline: 17px;
 		}
 	}
-
-	@media (min-width: 80rem) and (min-height: 48rem) {
-		.estimate-panel {
-			position: sticky;
-			top: calc(var(--app-topbar-height, 5.25rem) + 1rem);
-			align-self: start;
+	@container earnings (max-width: 940px) {
+		.calculator {
+			gap: 14px;
+		}
+		.strip {
+			gap: 12px;
+		}
+		.strip-totals {
+			gap: 12px;
+		}
+		#edit-run span {
+			display: none;
 		}
 	}
-
-	@media (max-width: 39.999rem) {
-		.dungeon-ledger {
-			padding-inline: 1rem;
-		}
-
-		.hero-copy {
+	@container earnings (max-width: 770px) {
+		.calculator,
+		.calculator.wide {
+			display: flex;
 			flex-direction: column;
-			gap: 0.75rem;
+			gap: 10px;
+			align-items: stretch;
 		}
-
-		.hero-mark {
-			width: 2.5rem;
-			height: 2.5rem;
-			margin-top: 0;
+		.controls,
+		.output {
+			display: contents;
 		}
-
-		.hero-title {
-			font-size: 2.55rem;
+		.setup,
+		.buffs,
+		.more {
+			border: 1px solid var(--panel-stroke);
+			background: var(--ui);
+			border-radius: 14px;
+			padding: 12px 15px;
 		}
-
-		.hero-art {
-			min-height: 10.5rem;
+		.more {
+			height: 50px;
 		}
-
-		.dungeon-ledger :global(.buff-actions) {
-			padding-inline-start: 0;
+		.buffs {
+			padding-bottom: 4px;
+		}
+		.strip {
+			padding: 8px 13px;
+			gap: 10px;
+			font-size: 0.875rem;
+		}
+		.strip-totals {
+			font-size: 0.8125rem;
+			width: 100%;
+			justify-content: space-between;
+			gap: 7px;
+			border-top: 1px solid var(--line);
+			padding-top: 8px;
+			order: 2;
+		}
+		.strip-totals b {
+			margin-left: 3px;
+		}
+		.compact :global([data-slot='select-trigger']) {
+			gap: 5px;
+			font-size: 0.875rem;
+		}
+		.portrait {
+			width: 34px;
+			height: 34px;
+			margin-right: 0;
+		}
+		.duration {
+			padding-left: 12px;
+		}
+		#edit-run {
+			padding: 7px;
+			margin-left: auto;
+		}
+	}
+	@container earnings (max-width: 490px) {
+		.strip {
+			gap: 7px;
+		}
+		.strip > small {
+			display: none;
+		}
+		.strip-totals {
+			display: grid;
+			grid-template-columns: 1fr 1.4fr auto;
+		}
+		.strip-totals span {
+			text-align: left;
+		}
+		.strip-totals b {
+			display: inline-block;
+		}
+		.preview {
+			padding: 15px;
+			border-radius: 14px;
+		}
+		.preview h2 {
+			font-size: 1rem;
+		}
+		.preview small {
+			font-size: 0.8125rem;
+		}
+		.preview td,
+		.preview th,
+		.preview thead th {
+			font-size: 0.8125rem;
+			padding-right: 8px;
+		}
+		.preview td span {
+			font-size: 0.75rem;
+			padding: 3px 6px;
+		}
+		.preview p {
+			font-size: 0.8125rem;
+			margin-top: 12px;
+			padding: 11px;
+		}
+	}
+	@container earnings (max-width: 344px) {
+		.strip-totals b {
+			display: block;
+			margin: 0;
+		}
+		.strip .portrait {
+			width: 27px;
+			height: 27px;
+		}
+		.compact :global([data-slot='select-trigger']) {
+			gap: 2px;
+			font-size: 0.8125rem;
+		}
+		.duration {
+			padding-left: 6px;
+		}
+	}
+	@media (max-width: 760px) {
+		.meta {
+			display: none;
+		}
+		.calculator.wide {
+			gap: 14px;
+		}
+		h2 {
+			font-size: 1.125rem;
+		}
+		.where {
+			margin: 10px 0;
+		}
+		.where :global([data-slot='select-trigger']) {
+			height: 61px;
+		}
+		.place b {
+			font-size: 1.0625rem;
+		}
+		.place small {
+			margin: 0;
+			font-size: 0.8125rem;
+		}
+		.numbers {
+			gap: 11px;
+		}
+		.numbers :global([data-slot='field']) {
+			gap: 5px;
+		}
+		.time :global([data-slot='input-group']),
+		.numbers :global([data-slot='toggle-group']) {
+			height: 39px;
+		}
+		.hint {
+			margin-top: 7px;
+			font-size: 0.8125rem;
+		}
+		.buffs h2 small {
+			font-size: 0.8125rem;
+		}
+		.buff,
+		.optional {
+			min-height: 39px;
+			gap: 9px;
+		}
+		.grouping {
+			margin: 9px 0 1px;
+		}
+		.baseline summary {
+			min-height: 44px;
+		}
+		.baseline,
+		.optional {
+			margin-top: 3px;
+		}
+		.optional {
+			padding-top: 4px;
+		}
+	}
+	@media (max-width: 365px) {
+		.buff,
+		.baseline summary {
+			gap: 6px;
+			font-size: 0.8125rem;
+		}
+		.numbers {
+			gap: 7px;
+		}
+		.time :global(input) {
+			padding-left: 7px;
+		}
+		.time :global([data-slot='input-group-addon']) {
+			padding-right: 7px;
 		}
 	}
 </style>

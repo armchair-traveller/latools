@@ -214,6 +214,138 @@ export function validateDungeonBuffSelection(catalog, selectedBuffIds = []) {
 export const validateBuffSelection = validateDungeonBuffSelection;
 
 /**
+ * Price individual choices independently of clear time. The setup list needs the
+ * hourly cost even for mutually exclusive alternatives that cannot be used together.
+ *
+ * @param {DungeonEarningsBuff[]} buffs
+ * @param {Map<string, DungeonEarningsSnapshotPrice>} snapshotPrices
+ * @param {DungeonEarningsPriceOverrides} [priceOverrides]
+ */
+export function priceDungeonBuffs(buffs, snapshotPrices, priceOverrides = {}) {
+	/** @type {Set<string>} */
+	const buffOverrideIds = new Set();
+	/** @type {string[]} */
+	const missingBuffPriceIds = [];
+	const buffRows = buffs.map((buff) => {
+		assertPositive(buff.durationSeconds, `Buff duration for ${buff.id}`);
+		assertPositive(buff.consumablesPerActivation, `Buff consumables per activation for ${buff.id}`);
+		const priceMode = buff.priceMode ?? 'snapshot';
+		const priceEditable = buff.priceEditable ?? true;
+		let directUnitPriceEly = null;
+		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
+		let directPriceSource = null;
+		let alternativeUnitPriceEly = null;
+		/** @type {number | null} */
+		let alternativeCostEly = null;
+		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
+		let alternativePriceSource = null;
+		/** @type {'direct' | 'alternative' | null} */
+		let chosenPricePath = null;
+		let unitPriceEly = null;
+		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
+		let priceSource = null;
+
+		if (priceMode === 'fixed-zero') {
+			if (priceEditable) throw new Error(`Fixed-zero buff ${buff.id} cannot be price editable.`);
+			directUnitPriceEly = 0;
+			directPriceSource = 'fixed';
+			chosenPricePath = 'direct';
+			unitPriceEly = 0;
+			priceSource = 'fixed';
+		} else if (priceMode === 'snapshot') {
+			if (!buff.priceItemId) throw new Error(`Snapshot-priced buff ${buff.id} needs a priceItemId.`);
+			const directPrice = resolvePrice(
+				buff.priceItemId,
+				'buff',
+				snapshotPrices,
+				priceOverrides,
+				priceEditable
+			);
+			directUnitPriceEly = directPrice.unitPriceEly;
+			directPriceSource = directPrice.priceSource;
+
+			let alternativePrice = null;
+			if (buff.alternativePrice) {
+				assertPositive(
+					buff.alternativePrice.quantity,
+					`Alternative price quantity for ${buff.id}`
+				);
+				alternativePrice = resolvePrice(
+					buff.alternativePrice.priceItemId,
+					'buff',
+					snapshotPrices,
+					priceOverrides,
+					priceEditable
+				);
+				alternativeUnitPriceEly = alternativePrice.unitPriceEly;
+				alternativePriceSource = alternativePrice.priceSource;
+				alternativeCostEly =
+					alternativeUnitPriceEly === null
+						? null
+						: safeResult(
+								alternativeUnitPriceEly * buff.alternativePrice.quantity,
+								`Alternative activation cost for ${buff.id}`
+							);
+			}
+
+			if (
+				directUnitPriceEly !== null &&
+				(alternativeCostEly === null || directUnitPriceEly <= alternativeCostEly)
+			) {
+				chosenPricePath = 'direct';
+				unitPriceEly = directUnitPriceEly;
+				priceSource = directPriceSource;
+				if (directPrice.overrideId) buffOverrideIds.add(directPrice.overrideId);
+			} else if (alternativeCostEly !== null && alternativePrice) {
+				chosenPricePath = 'alternative';
+				unitPriceEly = alternativeCostEly;
+				priceSource = 'derived';
+				if (alternativePrice.overrideId) buffOverrideIds.add(alternativePrice.overrideId);
+			} else {
+				missingBuffPriceIds.push(buff.priceItemId);
+				if (buff.alternativePrice) missingBuffPriceIds.push(buff.alternativePrice.priceItemId);
+			}
+		} else {
+			throw new Error(`Unknown price mode for buff ${buff.id}: ${priceMode}`);
+		}
+
+		const costPerHourEly =
+			unitPriceEly === null
+				? null
+				: safeResult(
+						unitPriceEly *
+							buff.consumablesPerActivation *
+							(3600 / buff.durationSeconds),
+						`Buff cost per hour for ${buff.id}`
+					);
+		return {
+			buffId: buff.id,
+			name: buff.name,
+			description: buff.description,
+			icon: buff.icon,
+			durationSeconds: buff.durationSeconds,
+			consumablesPerActivation: buff.consumablesPerActivation,
+			priceMode,
+			priceEditable,
+			priceItemId: buff.priceItemId,
+			unitPriceEly,
+			priceSource,
+			directUnitPriceEly,
+			directPriceSource,
+			alternativePriceItemId: buff.alternativePrice?.priceItemId ?? null,
+			alternativePriceQuantity: buff.alternativePrice?.quantity ?? null,
+			alternativeUnitPriceEly,
+			alternativeCostEly,
+			alternativePriceSource,
+			chosenPricePath,
+			costPerHourEly
+		};
+	});
+
+	return { buffRows, missingBuffPriceIds, buffOverrideIds };
+}
+
+/**
  * Calculate both the full direct-market scenario and a prioritized service-first
  * scenario. Service recipes consume one shared expected reward inventory, then
  * only the leftover market-routed inventory is auctioned.
@@ -570,123 +702,12 @@ export function calculateDungeonEarnings(input) {
 		});
 	}
 
-	/** @type {string[]} */
-	const missingBuffPriceIds = [];
-	const buffRows = selectedBuffs.map((buff) => {
-		assertPositive(buff.durationSeconds, `Buff duration for ${buff.id}`);
-		assertPositive(buff.consumablesPerActivation, `Buff consumables per activation for ${buff.id}`);
-		const priceMode = buff.priceMode ?? 'snapshot';
-		const priceEditable = buff.priceEditable ?? true;
-		let directUnitPriceEly = null;
-		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
-		let directPriceSource = null;
-		let alternativeUnitPriceEly = null;
-		/** @type {number | null} */
-		let alternativeCostEly = null;
-		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
-		let alternativePriceSource = null;
-		/** @type {'direct' | 'alternative' | null} */
-		let chosenPricePath = null;
-		let unitPriceEly = null;
-		/** @type {import('$lib/types').DungeonEarningsPriceSource} */
-		let priceSource = null;
-
-		if (priceMode === 'fixed-zero') {
-			if (priceEditable) throw new Error(`Fixed-zero buff ${buff.id} cannot be price editable.`);
-			directUnitPriceEly = 0;
-			directPriceSource = 'fixed';
-			chosenPricePath = 'direct';
-			unitPriceEly = 0;
-			priceSource = 'fixed';
-		} else if (priceMode === 'snapshot') {
-			if (!buff.priceItemId) throw new Error(`Snapshot-priced buff ${buff.id} needs a priceItemId.`);
-			const directPrice = resolvePrice(
-				buff.priceItemId,
-				'buff',
-				snapshotPrices,
-				priceOverrides,
-				priceEditable
-			);
-			directUnitPriceEly = directPrice.unitPriceEly;
-			directPriceSource = directPrice.priceSource;
-
-			let alternativePrice = null;
-			if (buff.alternativePrice) {
-				assertPositive(
-					buff.alternativePrice.quantity,
-					`Alternative price quantity for ${buff.id}`
-				);
-				alternativePrice = resolvePrice(
-					buff.alternativePrice.priceItemId,
-					'buff',
-					snapshotPrices,
-					priceOverrides,
-					priceEditable
-				);
-				alternativeUnitPriceEly = alternativePrice.unitPriceEly;
-				alternativePriceSource = alternativePrice.priceSource;
-				alternativeCostEly =
-					alternativeUnitPriceEly === null
-						? null
-						: safeResult(
-								alternativeUnitPriceEly * buff.alternativePrice.quantity,
-								`Alternative activation cost for ${buff.id}`
-							);
-			}
-
-			if (
-				directUnitPriceEly !== null &&
-				(alternativeCostEly === null || directUnitPriceEly <= alternativeCostEly)
-			) {
-				chosenPricePath = 'direct';
-				unitPriceEly = directUnitPriceEly;
-				priceSource = directPriceSource;
-				if (directPrice.overrideId) usedOverrideIds.add(directPrice.overrideId);
-			} else if (alternativeCostEly !== null && alternativePrice) {
-				chosenPricePath = 'alternative';
-				unitPriceEly = alternativeCostEly;
-				priceSource = 'derived';
-				if (alternativePrice.overrideId) usedOverrideIds.add(alternativePrice.overrideId);
-			} else {
-				missingBuffPriceIds.push(buff.priceItemId);
-				if (buff.alternativePrice) missingBuffPriceIds.push(buff.alternativePrice.priceItemId);
-			}
-		} else {
-			throw new Error(`Unknown price mode for buff ${buff.id}: ${priceMode}`);
-		}
-
-		const costPerHourEly =
-			unitPriceEly === null
-				? null
-				: safeResult(
-						unitPriceEly *
-							buff.consumablesPerActivation *
-							(3600 / buff.durationSeconds),
-						`Buff cost per hour for ${buff.id}`
-					);
-		return {
-			buffId: buff.id,
-			name: buff.name,
-			description: buff.description,
-			icon: buff.icon,
-			durationSeconds: buff.durationSeconds,
-			consumablesPerActivation: buff.consumablesPerActivation,
-			priceMode,
-			priceEditable,
-			priceItemId: buff.priceItemId,
-			unitPriceEly,
-			priceSource,
-			directUnitPriceEly,
-			directPriceSource,
-			alternativePriceItemId: buff.alternativePrice?.priceItemId ?? null,
-			alternativePriceQuantity: buff.alternativePrice?.quantity ?? null,
-			alternativeUnitPriceEly,
-			alternativeCostEly,
-			alternativePriceSource,
-			chosenPricePath,
-			costPerHourEly
-		};
-	});
+	const { buffRows, missingBuffPriceIds, buffOverrideIds } = priceDungeonBuffs(
+		selectedBuffs,
+		snapshotPrices,
+		priceOverrides
+	);
+	for (const id of buffOverrideIds) usedOverrideIds.add(id);
 
 	const marketRows = rewardRows.filter(
 		/** @returns {row is import('$lib/types').DungeonEarningsMarketRewardRow} */

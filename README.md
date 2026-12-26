@@ -4,8 +4,10 @@ A growing collection of English-language LaTale fan utilities, including a scena
 
 ## Features
 
-- General-purpose tool landing page at `/`
-- Specification Analyzer at `/spec-analyzer`: character stats, current-model damage ranges, upgrade and HP comparisons, stat distribution, a searchable skill catalog, and locally saved builds with JSON import/export
+- Tool Library at `/` with categories, reorderable favorites, recent work, and dark and light themes
+- Search with Ctrl+K or Cmd+K for tools, saved builds, dungeon profiles, enhancement presets, quests, and dialogue. Use the arrow keys and Enter to open a result. Ctrl+B or Cmd+B toggles navigation.
+- [Interface, local data and artwork](docs/starfall.md)
+- Specification Analyzer at `/spec-analyzer`: character stats, current-model damage ranges, saved-build, upgrade and HP comparisons, stat distribution, a searchable skill catalog, and locally saved builds with JSON import/export
 - Equipment score at `/equipment-score`: compare weighted options across 16 equipment types using [RamuWiki's equipment score model](https://latale.wiki/tools/equipment-score)
 - Enhancement calculator at `/enhancement-calculator`: plan equipment enhancement materials, expected dungeon runs, completion time, and Ely costs using [RamuWiki's enhancement calculator](https://latale.wiki/tools/enhancement-calculator)
 - Runestone at `/runestone`: arrange eight of 30 runes in game order, read an assigned build from screen sharing or a screenshot, compare tier scores, and auto-select the highest-scoring setup using [RamuWiki's runeword calculator](https://latale.wiki/runewords) with English rune and effect terminology from `lt-runestone-calculator`
@@ -36,6 +38,8 @@ npm run check
 npm run check:event-exchange
 npm run check:flash-sale
 npm run check:scenario
+npm run check:scenario-script
+npm run check:dungeon-earnings:release
 npm test
 npm run build
 ```
@@ -92,6 +96,6 @@ This is an unofficial fan project and is not affiliated with Actoz Soft or the o
 
 The analyzer uses the current [community wiki](https://latale.wiki/tools/spec-analyzer) damage model, including float32 rounding, level-scaled defense, guard, and critical resistance. The English and Korean v3.4.1 workbooks linked on the page provide input guidance and terminology. Inputs come from the buffed detailed Status Window; additional summon bonuses should only be selected when they are absent from those inputs.
 
-The pure engine is in `src/lib/spec-analyzer.js`, catalog provenance in `src/lib/spec-analyzer-data.js`, and validated browser persistence in `src/lib/spec-analyzer-workspace.ts`. The new `latale-spec-analyzer-v3` storage migrates prior drafts and named saves without deleting the old storage. Manual coefficients support skills not included in the catalog. Placed-skill reflection values remain community estimates.
+The analyzer uses `src/lib/spec-engine/engine.js` and `data.js`. Its existing persistence layer in `src/lib/spec-engine/persistence.ts` validates saves, drafts and imports. Build comparison uses the same dungeon and damage settings for both builds. It keeps each build’s stats and skills separate. Placed-skill reflection values remain community estimates.
 
-Run `node --test tests/spec-analyzer.test.mjs tests/spec-analyzer-workspace.test.mjs` to verify current reference damage fixtures, calculation invariants, item replacement, and saved-build validation. Update the reference fixtures alongside a reviewed model change; legacy spreadsheet outputs are not current-model goldens.
+Run `node --test tests/spec-*.test.mjs` to verify the reference damage fixtures, calculation invariants, comparisons and saved builds. Update the fixtures only alongside a reviewed model change.

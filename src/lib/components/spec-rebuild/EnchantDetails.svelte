@@ -32,14 +32,9 @@
         })
       : "—";
   const pct = (n: number) => (n > 0 ? "+" : "") + fmt(n) + "%";
-  const ratio = (before: number, after: number) =>
-    before ? (after / before - 1) * 100 : 0;
+  const ratio = (before: number, after: number) => (before ? (after / before - 1) * 100 : 0);
   const compact = (n: number) =>
-    Math.abs(n) >= 1e9
-      ? fmt(n / 1e9) + "B"
-      : Math.abs(n) >= 1e6
-        ? fmt(n / 1e6) + "M"
-        : fmt(n, 0);
+    Math.abs(n) >= 1e9 ? fmt(n / 1e9) + "B" : Math.abs(n) >= 1e6 ? fmt(n / 1e6) + "M" : fmt(n, 0);
   const contexts = [
     {
       key: "theory",
@@ -73,16 +68,9 @@
     after = false,
     back?: number,
   ) => {
-    const opt =
-      back === undefined ? options : { ...options, backAttackRate: back };
+    const opt = back === undefined ? options : { ...options, backAttackRate: back };
     return kind === "direct"
-      ? E.calcDirectHitDamage(
-          s,
-          after ? adjustedCoefs.directHitCoef : directCoef,
-          scenario,
-          opt,
-          target,
-        )
+      ? E.calcDirectHitDamage(s, after ? adjustedCoefs.directHitCoef : directCoef, scenario, opt, target)
       : E.calcPlacementDamage(
           s,
           placement.weaponAttrCoef,
@@ -99,19 +87,8 @@
         contexts.map((c) => ({
           key: kind + c.key,
           label: `${kind === "direct" ? "Direct" : "Placement"} · ${c.label}`,
-          before: calculate(
-            computed,
-            kind,
-            c.scenario,
-            c.target ? dungeon : undefined,
-          ),
-          after: calculate(
-            adjusted,
-            kind,
-            c.scenario,
-            c.target ? dungeon : undefined,
-            true,
-          ),
+          before: calculate(computed, kind, c.scenario, c.target ? dungeon : undefined),
+          after: calculate(adjusted, kind, c.scenario, c.target ? dungeon : undefined, true),
         })),
       );
       const bypass = (s: E.ComputedStats, after: boolean, boss: boolean) => {
@@ -202,10 +179,7 @@
         backRows: [],
         beforeEfficiency: null,
         afterEfficiency: null,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Check the replacement options.",
+        error: error instanceof Error ? error.message : "Check the replacement options.",
       };
     }
   });
@@ -229,31 +203,24 @@
         text="Removes the existing options, adds the new options, and recalculates the same direct or placement attack for every target."
       />
     </h3>
-    <span
-      >{settings.damageMode === "average" ? "Average" : "Maximum"} damage</span
-    >
+    <span>{settings.damageMode === "average" ? "Average" : "Maximum"} damage</span>
   </div>
   <div class="gain-grid">
     {#each analysis.changes as row (row.key)}<div>
         <span>{row.label}</span><strong
-          class={[
-            row.after > row.before && "positive",
-            row.after < row.before && "negative",
-          ]}>{pct(ratio(row.before, row.after))}</strong
+          class={[row.after > row.before && "positive", row.after < row.before && "negative"]}
         >
+          {pct(ratio(row.before, row.after))}
+        </strong>
       </div>{/each}
   </div>
   <div class="bypass">
     <h4>Damage reduction bypass change</h4>
     {#each analysis.bypassRows as row (row.label)}<div>
-        <span>{row.label}</span><strong
-          >{fmt(row.before)}% → {fmt(row.after)}%
-          <small
-            >({row.after - row.before > 0 ? "+" : ""}{fmt(
-              row.after - row.before,
-            )} pp)</small
-          ></strong
-        >
+        <span>{row.label}</span><strong>
+          {fmt(row.before)}% → {fmt(row.after)}%
+          <small>({row.after - row.before > 0 ? "+" : ""}{fmt(row.after - row.before)} pp)</small>
+        </strong>
       </div>{/each}
   </div>
 {:else}
@@ -264,21 +231,15 @@
   </h3>
   <div class="table-scroll">
     <table>
-      <thead
-        ><tr><th>Scenario</th><th>Before</th><th>After</th><th>Change</th></tr
-        ></thead
-      ><tbody
-        >{#each analysis.backRows as row (row.label)}<tr
-            ><td>{row.label}</td><td>{compact(row.before)}</td><td
-              >{compact(row.after)}</td
-            ><td
-              class={[
-                row.after > row.before && "positive",
-                row.after < row.before && "negative",
-              ]}>{pct(ratio(row.before, row.after))}</td
-            ></tr
-          >{/each}</tbody
-      >
+      <thead><tr><th>Scenario</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>
+        {#each analysis.backRows as row (row.label)}<tr>
+            <td>{row.label}</td><td>{compact(row.before)}</td><td>{compact(row.after)}</td><td
+              class={[row.after > row.before && "positive", row.after < row.before && "negative"]}
+            >
+              {pct(ratio(row.before, row.after))}
+            </td>
+          </tr>{/each}
+      </tbody>
     </table>
   </div>
   <h3>
@@ -294,127 +255,87 @@
   </p>
   <div class="table-scroll">
     <table>
-      <thead><tr><th>Stat</th><th>Before</th><th>After</th></tr></thead><tbody
-        >{#each efficiencyRows as row (row[1])}<tr
-            ><td>{row[0]}</td><td
-              >{fmt(analysis.beforeEfficiency?.[row[1]] ?? 0)}</td
-            ><td>{fmt(analysis.afterEfficiency?.[row[1]] ?? 0)}</td></tr
-          >{/each}</tbody
-      >
+      <thead><tr><th>Stat</th><th>Before</th><th>After</th></tr></thead><tbody>
+        {#each efficiencyRows as row (row[1])}<tr>
+            <td>{row[0]}</td><td>{fmt(analysis.beforeEfficiency?.[row[1]] ?? 0)}</td><td>
+              {fmt(analysis.afterEfficiency?.[row[1]] ?? 0)}
+            </td>
+          </tr>{/each}
+      </tbody>
     </table>
   </div>
 {/if}
 
 <style>
   h3 {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 19px;
     margin: 26px 0 10px;
   }
   h4 {
-    font-weight: 600;
-    font-size: 12px;
-    margin-bottom: 10px;
+    font-size: 17px;
+    margin-bottom: 9px;
   }
-  .heading {
+  .heading,
+  .gain-grid > div,
+  .bypass > div {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
   .heading span,
-  .fine {
-    font-size: 12px;
-    color: var(--spec-muted, #79756f);
+  .fine,
+  .bypass small {
+    font-size: 14px;
+    color: var(--soft);
   }
   .gain-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 20px;
+    gap: 9px 18px;
   }
-  .gain-grid > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 10px;
-    border: 1px solid var(--spec-border, #e4dfd6);
-    border-radius: 4px;
-    font-size: 12px;
-  }
-  .gain-grid strong {
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+  .gain-grid > div,
+  .bypass {
+    padding: 11px 14px;
+    background: var(--ui);
+    border: 1px solid var(--panel-stroke);
+    border-radius: 11px;
+    font-size: 15px;
   }
   .bypass {
-    border-top: 1px solid var(--spec-border, #e4dfd6);
-    margin-top: 18px;
-    padding: 15px 0;
-    font-size: 12px;
+    padding: 18px;
+    margin: 14px 0;
   }
   .bypass > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 5px 0;
+    padding-block: 7px;
   }
-  .bypass small {
-    font-weight: 400;
-  }
-  .table-scroll {
-    overflow-x: auto;
-  }
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 12px;
-  }
-  th,
-  td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--spec-border, #e4dfd6);
+  .bypass strong {
     text-align: right;
-    white-space: nowrap;
-  }
-  th {
-    background: var(--spec-surface, #f3f1ec);
-    color: var(--spec-muted, #79756f);
-    font-weight: 600;
-  }
-  td {
-    font-variant-numeric: tabular-nums;
-  }
-  th:first-child,
-  td:first-child {
-    text-align: left;
-  }
-  tbody tr:nth-child(even) {
-    background: #f5f3ef66;
   }
   .positive {
-    color: #14804a;
+    color: var(--ice);
   }
   .negative,
   .error {
-    color: #bd3434;
+    color: var(--negative);
   }
-  .error {
-    padding: 12px;
-    font-size: 13px;
-    border: 1px solid currentColor;
-    border-radius: 4px;
+  .fine {
+    margin-bottom: 14px;
   }
-  @media (max-width: 620px) {
+  @container (max-width:770px) {
     .gain-grid {
       grid-template-columns: 1fr;
     }
-    .heading {
-      align-items: flex-start;
+    .bypass,
+    .gain-grid > div {
+      font-size: 14px;
     }
-    .bypass > div {
-      flex-wrap: wrap;
+    .bypass small {
+      display: block;
+    }
+    .heading span {
+      font-size: 13px;
+      white-space: nowrap;
     }
   }
 </style>

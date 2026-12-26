@@ -1,216 +1,265 @@
 <script lang="ts">
-	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-	import MapPinIcon from '@lucide/svelte/icons/map-pin';
-	import RouteIcon from '@lucide/svelte/icons/route';
-	import SwordsIcon from '@lucide/svelte/icons/swords';
-	import DoorOpenIcon from '@lucide/svelte/icons/door-open';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as Card from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import type { ScenarioItem, ScenarioStep } from '$lib/types';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Signpost from '@lucide/svelte/icons/signpost';
+	import Castle from '@lucide/svelte/icons/castle';
+	import Info from '@lucide/svelte/icons/info';
+	import { asset, base } from '$app/paths';
+	import { browser } from '$app/environment';
+	import { getAbortSignal } from 'svelte';
+	import { introduction, introductions } from './scenario-excerpts';
+	import * as Avatar from '$lib/components/ui/avatar';
+	import ScenarioCopy from './scenario-copy.svelte';
+	import ScenarioItems from './scenario-items.svelte';
+	import { scenarioText } from '$lib/scenario-guide.js';
+	import type { ScenarioStep, ScenarioTravel } from '$lib/types';
+	import type { ReaderLanguage } from './scenario-nav';
 
 	let {
 		step,
-		number,
-		anchorId,
-		language = 'en'
+		storyId,
+		originalStep,
+		language,
+		speakers,
+		href
 	}: {
 		step: ScenarioStep;
-		number: number;
-		anchorId: string;
-		language?: 'en' | 'ko';
+		storyId: number;
+		originalStep: ScenarioStep;
+		language: ReaderLanguage;
+		speakers: Record<string, number>;
+		href: string;
 	} = $props();
 
-	// The reference stores some line breaks as literal escape sequences.
-	function displayText(text: string): string {
-		return text.replace(/\\+r\\+n|\\+n|\\+r/g, '\n');
+	const lang = $derived(language === 'ko' ? 'ko' : 'en');
+	const dual = $derived(language === 'both');
+	const returns = $derived(!!(step.endNpc || step.endPlace));
+	const separate = $derived(
+		returns && (step.startNpc !== step.endNpc || (step.endPlace && step.startPlace !== step.endPlace))
+	);
+	const dungeons = $derived(
+		step.targets.dungeons
+			.map((dungeon, i) => ({ ...dungeon, original: originalStep.targets.dungeons[i] }))
+			.filter(
+				(dungeon) =>
+					dungeon.entrance ||
+					dungeon.partySize > 0 ||
+					!step.travel.some((place) => place.method === 'dungeon' && place.destination === dungeon.name)
+			)
+	);
+
+	// Keep the literal Korean source. Use the English guide's notation to highlight names.
+	const objective = $derived.by(() => {
+		const text = scenarioText(step.objective);
+		if (lang === 'ko') return [{ text, highlight: false }];
+		const collecting = step.targets.items.length > 0 && text.includes('<');
+		return text.split(/(\[[^\]\n]+\]|"[^"\n]+"|(?:[\d,]+ )?<[^>\n]+>|「[^」\n]+」)/g).map((part, index) => {
+			if (index % 2 === 0) return { text: part, highlight: false };
+			return {
+				text: part.replace(/^[「"\[]|[」"\]>]$|</g, ''),
+				highlight: !(collecting && part.startsWith('['))
+			};
+		});
+	});
+
+	async function loadIntroduction(locale: 'en' | 'ko', signal: AbortSignal) {
+		const directory = locale === 'ko' ? 'ko/stories' : 'stories';
+		try {
+			const response = await fetch(asset(`/data/scenario-script/${directory}/${storyId}.json`), { signal });
+			if (response.ok) return introduction(await response.json(), step.id, originalStep.startNpc);
+		} catch {
+			// Optional dialogue should never interrupt an otherwise available walkthrough.
+		}
 	}
+
+	const excerpt = $derived.by(() => {
+		if (!browser || !introductions.has(step.id)) return;
+		const signal = getAbortSignal();
+		return Promise.all([
+			lang === 'en' ? loadIntroduction('en', signal) : undefined,
+			lang === 'ko' || dual ? loadIntroduction('ko', signal) : undefined
+		]);
+	});
 </script>
 
-{#snippet items(title: string, entries: ScenarioItem[])}
-	{#if entries.length}
-		<section class="flex min-w-0 flex-col gap-2" aria-label={title}>
-			<h4 class="text-sm font-medium">{title}</h4>
-			<ul class="flex flex-col gap-2">
-				{#each entries as item (item)}
-					<li class="min-w-0 rounded-lg border border-border px-3 py-2.5">
-						{#if item.description}
-							<details class="group/item">
-								<summary
-									class="flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
-								>
-									<ChevronRightIcon
-										class="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open/item:rotate-90 motion-reduce:transition-none"
-										aria-hidden="true"
-									/>
-									<span lang={language} class="min-w-0 flex-1 break-words">{displayText(item.name)}</span>
-									{#if item.count > 0}
-										<Badge variant="outline">× {item.count.toLocaleString()}</Badge>
-									{/if}
-									<span class="sr-only"> — item description</span>
-								</summary>
-								<p lang={language} class="mt-3 whitespace-pre-line break-words text-muted-foreground">
-									{displayText(item.description)}
-								</p>
-							</details>
-						{:else}
-							<div class="flex items-start gap-2">
-								<span lang={language} class="min-w-0 flex-1 break-words">{displayText(item.name)}</span>
-								{#if item.count > 0}
-									<Badge variant="outline">× {item.count.toLocaleString()}</Badge>
-								{/if}
-							</div>
-						{/if}
-						{#if item.npc || item.place}
-							<p class="mt-2 text-xs text-muted-foreground">
-								Given by <span lang={language}>{item.npc || '—'}</span>
-								{#if item.place} · <span lang={language}>{item.place}</span>{/if}
-							</p>
-						{/if}
-						{#if item.obtainedFrom}
-							<div class="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
-								<p>Obtained in <span lang={language}>{item.obtainedFrom.stepName}</span></p>
-								{#if item.obtainedFrom.npc || item.obtainedFrom.place}
-									<p lang={language}>
-										{[item.obtainedFrom.npc, item.obtainedFrom.place].filter(Boolean).join(' · ')}
-									</p>
-								{/if}
-								{#if item.obtainedFrom.method}
-									<p lang={language}>{displayText(item.obtainedFrom.method)}</p>
-								{/if}
-							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+{#snippet actor(npc: string, place: string, original: string, label: string)}
+	<div class="actor">
+		<Avatar.Root class="portrait">
+			{#if speakers[original]}<Avatar.Image src={base + '/npc/' + speakers[original] + '.png'} alt="" />{/if}
+			<Avatar.Fallback class="bg-transparent text-white">{npc ? npc.slice(0, 2).toUpperCase() : '✦'}</Avatar.Fallback>
+		</Avatar.Root>
+		<div>
+			{#if separate}<span class="label">{label}</span>{:else}<span class="sr-only"
+					>{returns ? 'Start and turn in' : label}</span
+				>{/if}
+			{#if npc}<b {lang}>{npc}</b>{/if}
+			{#if place}<small {lang}><MapPin size={14} />{place}</small>{/if}
+		</div>
+	</div>
 {/snippet}
 
-<article id={anchorId} aria-labelledby={`${anchorId}-title`} class="scroll-mt-24">
-	<Card.Root>
-		<Card.Header>
-			<Card.Description>Step {number}</Card.Description>
-			<Card.Title>
-				<h3 id={`${anchorId}-title`} lang={language}>{displayText(step.name)}</h3>
-			</Card.Title>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-5">
-			{#if step.startNpc || step.startPlace || step.endNpc || step.endPlace}
-				<dl class="grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-2">
-					{#if step.startNpc || step.startPlace}
-						<div class="flex items-start gap-2">
-							<MapPinIcon class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-							<div class="min-w-0">
-								<dt class="text-xs text-muted-foreground">Start</dt>
-								<dd class="mt-1 flex flex-col gap-0.5 break-words" lang={language}>
-									{#if step.startNpc}<span class="font-medium">{step.startNpc}</span>{/if}
-									{#if step.startPlace}<span>{step.startPlace}</span>{/if}
-								</dd>
-							</div>
-						</div>
-					{/if}
-					{#if step.endNpc || step.endPlace}
-						<div class="flex items-start gap-2">
-							<MapPinIcon class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-							<div class="min-w-0">
-								<dt class="text-xs text-muted-foreground">Turn in</dt>
-								<dd class="mt-1 flex flex-col gap-0.5 break-words" lang={language}>
-									{#if step.endNpc}<span class="font-medium">{step.endNpc}</span>{/if}
-									{#if step.endPlace}<span>{step.endPlace}</span>{/if}
-								</dd>
-							</div>
-						</div>
-					{/if}
-				</dl>
-			{/if}
+{#snippet path(travel: ScenarioTravel, textLanguage: string)}
+	<ol class="path" lang={textLanguage}>
+		{#each travel.steps as instruction, n (n)}
+			<li>
+				{#if n}<ChevronRight size={14} />{/if}
+				{#if !n && instruction === 'H'}<kbd>{instruction}</kbd>{:else}{scenarioText(instruction)}{/if}
+			</li>
+		{/each}
+	</ol>
+{/snippet}
 
-			{#if step.objective}
-				<section class="flex flex-col gap-2" aria-label="Objective">
-					<h4 class="text-sm font-medium">Objective</h4>
-					<p lang={language} class="whitespace-pre-line break-words leading-7">{displayText(step.objective)}</p>
-				</section>
-			{/if}
+<div class="actors">
+	{#if step.startNpc || step.startPlace}
+		{@render actor(step.startNpc, step.startPlace, originalStep.startNpc, 'Start')}
+	{/if}
+	{#if separate}
+		{@render actor(step.endNpc, step.endPlace, originalStep.endNpc, 'Turn in')}
+	{/if}
+	<div class={['share', { full: !dual && !separate }]}><ScenarioCopy {href} /></div>
+</div>
 
-			{#if step.targets.monsters.length || step.targets.dungeons.length}
-				<div class="grid gap-4 sm:grid-cols-2">
-					{#if step.targets.monsters.length}
-						<section class="flex min-w-0 flex-col gap-2" aria-label="Monsters">
-							<h4 class="flex items-center gap-2 text-sm font-medium">
-								<SwordsIcon class="size-4 text-muted-foreground" aria-hidden="true" /> Monsters
-							</h4>
-							<ul class="flex flex-col gap-1.5" lang={language}>
-								{#each step.targets.monsters as monster, index (`${step.id}-monster-${index}-${monster}`)}
-									<li class="break-words">{monster}</li>
-								{/each}
-							</ul>
-						</section>
-					{/if}
-					{#if step.targets.dungeons.length}
-						<section class="flex min-w-0 flex-col gap-2" aria-label="Dungeons">
-							<h4 class="flex items-center gap-2 text-sm font-medium">
-								<DoorOpenIcon class="size-4 text-muted-foreground" aria-hidden="true" /> Dungeons
-							</h4>
-							<ul class="flex flex-col gap-3">
-								{#each step.targets.dungeons as dungeon (dungeon)}
-									<li class="flex flex-col gap-1">
-										<p lang={language} class="break-words">{dungeon.name}</p>
-										{#if dungeon.entrance}
-											<p class="text-xs text-muted-foreground">Entrance: <span lang={language}>{dungeon.entrance}</span></p>
-										{/if}
-										{#if dungeon.partySize > 0}
-											<p class="text-xs text-muted-foreground">Party size: {dungeon.partySize}</p>
-										{/if}
-									</li>
-								{/each}
-							</ul>
-						</section>
-					{/if}
+{#if step.objective}
+	<section class="objective" aria-label="Objective">
+		<p {lang}>{#each objective as part, i (i)}{#if part.highlight}<b>{part.text}</b>{:else}{part.text}{/if}{/each}</p>
+		{#if dual}<p class="korean" lang="ko">{scenarioText(originalStep.objective)}</p>{/if}
+	</section>
+{/if}
+
+{#if step.targets.monsters.length}
+	<h3>Monsters</h3>
+	<p class="detail" {lang}>{step.targets.monsters.join(' · ')}</p>
+	{#if dual}<p class="korean" lang="ko">{originalStep.targets.monsters.join(' · ')}</p>{/if}
+{/if}
+
+{#if dungeons.length}
+	<h3>Dungeons</h3>
+	{#each dungeons as dungeon, n (n)}
+		<p class="detail">
+			<b {lang}>{dungeon.name}</b>
+			{#if dual}<span lang="ko">{dungeon.original.name}</span>{/if}
+			{#if dungeon.entrance}
+				· Entrance <span {lang}>{dungeon.entrance}</span>
+				{#if dual}<span lang="ko">{dungeon.original.entrance}</span>{/if}{/if}
+			{#if dungeon.partySize > 0}
+				· Party size {dungeon.partySize}{/if}
+		</p>
+	{/each}
+{/if}
+
+<ScenarioItems {step} {originalStep} {language} />
+
+{#if step.travel.length}
+	<section aria-label="Travel">
+		{#if step.travel.length > 1}<h3>
+				Getting there <span class="trim" aria-hidden="true">✦<i></i><small>✦</small></span>
+			</h3>{/if}
+		{#each step.travel as travel, i (i)}
+			<div class="way">
+				<div class="icon">
+					{#if travel.method === 'dungeon'}<Castle size={18} />{:else}<Signpost size={18} />{/if}
 				</div>
-			{/if}
+				<div class="route">
+					<b {lang}>{travel.destination}</b>
+					{@render path(travel, lang)}
+				</div>
+			</div>
+		{/each}
+	</section>
+{/if}
 
-			{#if step.travel.length}
-				<section class="flex flex-col gap-3" aria-label="Travel">
-					<h4 class="flex items-center gap-2 text-sm font-medium">
-						<RouteIcon class="size-4 text-muted-foreground" aria-hidden="true" /> Travel
-					</h4>
-					<ul class="flex flex-col gap-3">
-						{#each step.travel as travel (travel)}
-							<li class="flex min-w-0 flex-col gap-1.5 border-l-2 border-border pl-3">
-								<p lang={language} class="break-words font-medium">{travel.destination}</p>
-								<ol class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground" lang={language}>
-									{#each travel.steps as instruction, index (`${travel.destination}-${index}-${instruction}`)}
-										<li class="flex min-w-0 items-center gap-1.5">
-											{#if index > 0}<ChevronRightIcon class="size-3 shrink-0" aria-hidden="true" />{/if}
-											<span class="whitespace-pre-line break-words">{displayText(instruction)}</span>
-										</li>
-									{/each}
-								</ol>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
+{#if step.notes.length}
+	<aside aria-label="Notes">
+		<Info size={18} />
+		<div>
+			{#each step.notes as note, i (i)}
+				<p {lang}>{scenarioText(note)}</p>
+				{#if dual}<p class="korean" lang="ko">{scenarioText(originalStep.notes[i])}</p>{/if}
+			{/each}
+		</div>
+	</aside>
+{/if}
 
-			{@render items('Quest items', step.targets.items)}
-			{@render items('Given during this step', step.grantedItems)}
-			{@render items('Consumed items', step.consumedItems)}
-			{@render items('Rewards', step.rewardItems)}
+<ScenarioItems {step} {originalStep} {language} rewards />
 
-			{#if step.notes.length}
-				<Alert.Root>
-					<InfoIcon aria-hidden="true" />
-					<Alert.Title>Notes</Alert.Title>
-					<Alert.Description>
-						<ul class="flex flex-col gap-2" lang={language}>
-							{#each step.notes as note, index (`${step.id}-note-${index}-${note}`)}
-								<li class="whitespace-pre-line break-words">{displayText(note)}</li>
-							{/each}
-						</ul>
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-		</Card.Content>
-	</Card.Root>
-</article>
+{#if excerpt}
+	{#await excerpt then [english, korean]}
+		{#if english || korean}
+			<blockquote>
+				{#if english}<p>“{scenarioText(english).replaceAll("'", '’')}”</p>{/if}
+				{#if korean}<p lang="ko">“{scenarioText(korean)}”</p>{/if}
+				<cite {lang}>{step.startNpc}</cite>
+			</blockquote>
+		{/if}
+	{/await}
+{/if}
+
+<style>
+	.actors, .actor, small, h3, .trim, .way, .path, .path li, aside { display:flex; align-items:center; }
+	.actors { gap:18px; }
+	.actor { gap:13px; }
+	.actor :global(.portrait) { width:59px; height:59px; border:2px solid #a9a0d7; background:linear-gradient(135deg,#776795,#444476); }
+	.actor b { display:block; font-size:19px; line-height:1.3; font-weight:690; }
+	.actor small { color:var(--soft); font-size:14px; margin-top:3px; gap:4px; }
+	.label { display:block; color:var(--lit); font-size:12px; font-weight:610; }
+	.share { margin-left:auto; }
+	.objective { font-size:19px; color:color-mix(in srgb,var(--ink) 82%,var(--soft)); line-height:1.56; margin:18px 0 22px; font-weight:460; letter-spacing:-.01em; text-wrap:balance; white-space:pre-line; }
+	.objective b { color:var(--warm); font-weight:650; }
+	.objective:has(.korean) { margin:15px 0 7px; }
+	.korean,.detail { color:var(--soft); font-size:15px; line-height:1.65; white-space:pre-line; }
+	.korean { margin-top:7px; font-weight:510; }
+	.detail { margin:4px 0; }
+	h3 { gap:9px; font-size:18px; font-weight:680; letter-spacing:-.02em; line-height:1.3; margin:18px 0 8px; }
+	.trim { gap:5px; color:var(--warm); font-size:14px; }
+	.trim i { width:28px; height:1px; opacity:.6; background:linear-gradient(to right,var(--warm),transparent); }
+	.trim small { font-size:7px; }
+	.way { gap:12px; min-height:45px; padding:6px 0; }
+	.icon { flex-shrink:0; display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:var(--tint); color:var(--lit); }
+	.route { flex:1; display:grid; grid-template-columns:136px minmax(0,1fr); align-items:center; gap:12px; font-size:15px; line-height:1.45; }
+	.route b { font-weight:620; }
+	.path { color:color-mix(in srgb,var(--soft) 60%,var(--ink)); flex-wrap:wrap; column-gap:9px; row-gap:4px; }
+	.path li { gap:9px; white-space:pre-line; }
+	.path :global(svg), .actor :global(svg), aside :global(svg) { flex-shrink:0; color:var(--soft); }
+	kbd { font:inherit; line-height:20px; font-size:14px; padding-inline:7px; border:1px solid var(--control); background:var(--subtle); border-radius:5px; }
+	aside { gap:10px; color:var(--soft); background:var(--subtle); margin:18px 0; padding:14px; border-radius:12px; line-height:1.55; white-space:pre-line; }
+	blockquote { margin-top:20px; background:linear-gradient(110deg,var(--tint),color-mix(in srgb,var(--subtle) 60%,var(--ui))); padding:16px 20px; border-radius:0 10px 10px 0; border-left:3px solid color-mix(in srgb,var(--lit) 76%,var(--ui)); }
+	blockquote p { font:italic 490 20px/1.37 var(--font-italic); color:color-mix(in srgb,var(--ink) 88%,var(--lit)); }
+	blockquote p[lang=ko] { font:500 16px/1.65 var(--font-sans); }
+	cite { display:block; font:590 13px var(--font-sans); color:var(--lit); margin-top:6px; }
+	@media(max-height:850px) and (min-width:761px) {
+		.objective { margin:12px 0 14px; font-size:18px; }
+		blockquote { margin-top:11px; padding:11px 16px; }
+		.way { min-height:39px; padding:3px 0; }
+		h3 { margin-top:12px; }
+	}
+	@media(max-width:980px) {
+		.actors:has(.actor:nth-child(2)) { display:grid; grid-template-columns:minmax(0,1fr) auto; row-gap:9px; }
+		.share { grid-column:2; grid-row:1; }
+		.route { grid-template-columns:minmax(0,1fr); gap:3px; }
+		.icon { align-self:flex-start; }
+	}
+	@media(min-width:380px) and (max-width:760px) {
+		.share.full :global(button) { width:auto; margin:0; gap:6px; font-size:13px; }
+		.share.full :global(button span) { display:inline; }
+	}
+	@media(max-width:760px) {
+		.actor { gap:9px; }
+		.actor :global(.portrait) { width:44px; height:44px; }
+		.actor b { font-size:16px; }
+		.actor small { font-size:13px; margin-top:1px; }
+		.objective,.objective:has(.korean) { margin:9px 0 11px; font-size:16px; line-height:1.48; text-wrap:pretty; }
+		.korean,.detail { font-size:13px; line-height:1.55; }
+		h3 { font-size:16px; margin:13px 0 4px; }
+		.way { gap:9px; padding:4px 0; }
+		.way:only-child { padding-block:0; }
+		.icon { width:28px; height:28px; }
+		.route { font-size:14px; }
+		.path,.path li { font-size:13px; gap:6px; }
+		.path:has(li:only-child) li { font-size:14px; }
+		kbd { line-height:18px; font-size:12px; }
+		blockquote { margin-top:11px; padding:10px 12px; }
+		blockquote p { font-size:17px; line-height:1.28; letter-spacing:.01em; }
+		blockquote p[lang=ko] { font-size:13px; }
+		cite { font-size:12px; margin-top:4px; }
+	}
+</style>
