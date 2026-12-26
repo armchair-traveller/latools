@@ -4,8 +4,9 @@ export function scenarioText(value) {
 }
 
 export function scenarioLevel(quest) {
+	if (quest.ultraLevel >= 10000) return `Ascension II Lv. ${((quest.ultraLevel - 10000) / 100).toFixed(2)}`;
 	return quest.ultraLevel > 0
-		? `Super Lv. ${quest.ultraLevel.toLocaleString('en-US')}`
+		? `Ascension Lv. ${quest.ultraLevel.toLocaleString('en-US')}`
 		: `Lv. ${quest.level.toLocaleString('en-US')}`;
 }
 
@@ -19,32 +20,6 @@ function searchableText(value) {
 export function createScenarioSearch(quests, alternateQuests = []) {
 	const alternate = new Map(alternateQuests.map((quest) => [quest.id, searchableText(quest)]));
 	return new Map(quests.map((quest) => [quest.id, `${searchableText(quest)} ${alternate.get(quest.id) ?? ''}`.normalize('NFKC').toLocaleLowerCase()]));
-}
-
-/** Exact source-string keys prevent revised Korean text from reusing an unrelated translation. */
-export function missingScenarioTranslations(quests, translations) {
-	const missing = new Set();
-	function visit(value) {
-		if (typeof value === 'string' && /[가-힣]/.test(value)) {
-			if (!Object.hasOwn(translations, value) || typeof translations[value] !== 'string' ||
-				!translations[value].trim() || /[가-힣]/.test(translations[value])) missing.add(value);
-		} else if (Array.isArray(value)) value.forEach(visit);
-		else if (value && typeof value === 'object') Object.values(value).forEach(visit);
-	}
-	visit(quests);
-	return [...missing];
-}
-
-export function translateScenarios(quests, translations) {
-	const missing = missingScenarioTranslations(quests, translations);
-	if (missing.length) throw new Error(`Missing English translations for ${missing.length} scenario strings.`);
-	function translate(value) {
-		if (typeof value === 'string') return Object.hasOwn(translations, value) ? translations[value] : value;
-		if (Array.isArray(value)) return value.map(translate);
-		if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, translate(entry)]));
-		return value;
-	}
-	return translate(quests);
 }
 
 export function filterScenarios(quests, searchIndex, { query = '', type = 'all', chapter = 'all' } = {}) {

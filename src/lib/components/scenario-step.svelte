@@ -37,6 +37,12 @@
 	const separate = $derived(
 		returns && (step.startNpc !== step.endNpc || (step.endPlace && step.startPlace !== step.endPlace))
 	);
+	const monsters = $derived(
+		step.targets.monsters.map((name) => {
+			const count = step.targets.monsterCounts?.[name];
+			return count ? `${name} ×${count}` : name;
+		})
+	);
 	const dungeons = $derived(
 		step.targets.dungeons
 			.map((dungeon, i) => ({ ...dungeon, original: originalStep.targets.dungeons[i] }))
@@ -66,7 +72,10 @@
 		const directory = locale === 'ko' ? 'ko/stories' : 'stories';
 		try {
 			const response = await fetch(asset(`/data/scenario-script/${directory}/${storyId}.json`), { signal });
-			if (response.ok) return introduction(await response.json(), step.id, originalStep.startNpc);
+			if (response.ok) {
+				const speaker = locale === 'ko' ? originalStep.startNpc : step.startNpc;
+				return introduction(await response.json(), step.id, speaker);
+			}
 		} catch {
 			// Optional dialogue should never interrupt an otherwise available walkthrough.
 		}
@@ -83,9 +92,10 @@
 </script>
 
 {#snippet actor(npc: string, place: string, original: string, label: string)}
+	{@const portrait = speakers[npc] ?? speakers[original]}
 	<div class="actor">
 		<Avatar.Root class="portrait">
-			{#if speakers[original]}<Avatar.Image src={base + '/npc/' + speakers[original] + '.png'} alt="" />{/if}
+			{#if portrait}<Avatar.Image src={base + '/npc/' + portrait + '.png'} alt="" />{/if}
 			<Avatar.Fallback class="bg-transparent text-white">{npc ? npc.slice(0, 2).toUpperCase() : '✦'}</Avatar.Fallback>
 		</Avatar.Root>
 		<div>
@@ -128,7 +138,7 @@
 
 {#if step.targets.monsters.length}
 	<h3>Monsters</h3>
-	<p class="detail" {lang}>{step.targets.monsters.join(' · ')}</p>
+	<p class="detail" {lang}>{monsters.join(' · ')}</p>
 	{#if dual}<p class="korean" lang="ko">{originalStep.targets.monsters.join(' · ')}</p>{/if}
 {/if}
 
@@ -168,10 +178,11 @@
 	</section>
 {/if}
 
-{#if step.notes.length}
+{#if step.missionNote || step.notes.length}
 	<aside aria-label="Notes">
 		<Info size={18} />
 		<div>
+			{#if step.missionNote}<p {lang}>{scenarioText(step.missionNote).trim()}</p>{/if}
 			{#each step.notes as note, i (i)}
 				<p {lang}>{scenarioText(note)}</p>
 				{#if dual}<p class="korean" lang="ko">{scenarioText(originalStep.notes[i])}</p>{/if}

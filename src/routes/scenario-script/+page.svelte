@@ -4,13 +4,12 @@
 	import BookOpenText from '@lucide/svelte/icons/book-open-text';
 	import { remember } from '$lib/library.svelte';
 	import { Input } from '$lib/components/ui/input';
-	import { Button } from '$lib/components/ui/button';
 	import * as Empty from '$lib/components/ui/empty';
 	import ScenarioDialogue from '$lib/components/scenario-dialogue.svelte';
 	import ScenarioReader from '$lib/components/scenario-reader.svelte';
 	import ScenarioCopy from '$lib/components/scenario-copy.svelte';
 	import { guideLink, scriptLink, titleFor, type ScenarioFilter } from '$lib/components/scenario-nav';
-	import { filterScriptStories, scenarioScriptText, scriptLevel } from '$lib/scenario-script.js';
+	import { filterScriptStories, scenarioScriptText, scriptLevel, scriptPortrait } from '$lib/scenario-script.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,21 +25,9 @@
 		)
 	);
 	const step = $derived(story.steps[index]);
-	const lineCount = $derived(archive.index.reduce((total, entry) => total + entry.lineCount, 0));
-	const source = $derived(archive.sourceUrl ?? 'https://latale.wiki/scenario-script');
+	const countKey = $derived(language === 'ko' ? 'originalLineCount' : 'lineCount');
+	const lineCount = $derived(archive.index.reduce((total, entry) => total + entry[countKey], 0));
 	const href = $derived(resolve(scriptLink(language, story.id, step?.id)));
-	const credit = $derived(
-		[
-			`${entries.length} stories · ${lineCount.toLocaleString('en-US')} dialogue lines · Community English translation.`,
-			archive.translation && !archive.translation.complete
-				? `${archive.translation.completeStoryIds.length} of ${entries.length} stories translated.`
-				: '',
-			archive.generatedAt ? 'Refreshed ' + archive.generatedAt.slice(0, 10) + '.' : '',
-			'LaTale content belongs to Actoz Soft and its respective rights holders.'
-		]
-			.filter(Boolean)
-			.join(' ')
-	);
 	let playerName = $state('');
 
 	function search(filters: ScenarioFilter) {
@@ -56,14 +43,14 @@
 	}
 
 	$effect(() => {
-		const speaker = step?.scenes[0]?.lines.find((line) => line.speaker && archive.speakers[line.speaker])?.speaker;
+		const portrait = step?.scenes[0]?.lines.map((line) => scriptPortrait(line, archive.speakers)).find(Boolean);
 		remember('scenario-script', {
 			title: step?.name ?? titleFor(current, language),
 			detail: step
 				? `Chapter ${story.chapter} · Step ${index + 1} of ${story.steps.length}`
 				: `Chapter ${story.chapter}`,
 			href,
-			image: speaker ? '/npc/' + archive.speakers[speaker] + '.png' : undefined
+			image: portrait ? '/npc/' + portrait + '.png' : undefined
 		});
 	});
 </script>
@@ -88,23 +75,13 @@
 	{index}
 	{language}
 	{search}
-	{source}
-	{credit}
-	chapterNames={archive.chapters}
-	extra={current.lineCount.toLocaleString('en-US') + ' dialogue lines'}
+	source={archive.koreanSourceUrl}
+	credit={`${entries.length} stories · ${lineCount.toLocaleString('en-US')} dialogue lines · English dialogue from LaTale Global (${archive.updated}). Korean text from RamuWiki. LaTale content belongs to Actoz Soft and its respective rights holders.`}
+	chapterNames={language === 'ko' ? archive.originalChapters : archive.chapters}
+	extra={current[countKey].toLocaleString('en-US') + ' dialogue lines'}
 	script
 >
-	{#if data.translationPending}
-		<Empty.Root>
-			<Empty.Header>
-				<Empty.Media variant="icon"><BookOpenText /></Empty.Media>
-				<Empty.Title>English translation in progress</Empty.Title>
-				<Empty.Description>You can read the original Korean dialogue while we translate this story.</Empty.Description>
-			</Empty.Header>
-			<Empty.Content><Button href={resolve(scriptLink('ko', story.id))}>Read the Korean original</Button></Empty.Content
-			>
-		</Empty.Root>
-	{:else if step}
+	{#if step}
 		<div class="script-controls">
 			<label for="player-name">Character name</label>
 			<Input

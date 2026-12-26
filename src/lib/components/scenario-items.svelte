@@ -23,6 +23,8 @@
 	function sameItem(a: ScenarioItem, b: ScenarioItem) {
 		return a.id === b.id && a.count === b.count && a.name === b.name && a.description === b.description;
 	}
+	// The Korean guide also contains free-text references without a game item ID.
+	const originals = $derived(lang === 'ko' ? originalStep.targets.items : originalStep.targets.items.filter((item) => item.id));
 	const required = $derived(
 		step.targets.items.map((item, index) => {
 			const consumed = step.consumedItems.findIndex((entry) => sameItem(entry, item));
@@ -30,7 +32,7 @@
 				...step.consumedItems[consumed],
 				...item,
 				consumed: consumed >= 0,
-				original: { ...originalStep.consumedItems[consumed], ...originalStep.targets.items[index] }
+				original: { ...originalStep.consumedItems[consumed], ...originals[index] }
 			};
 		})
 	);

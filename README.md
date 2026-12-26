@@ -13,11 +13,11 @@ A growing collection of English-language LaTale fan utilities, including a scena
 - Runestone at `/runestone`: arrange eight of 30 runes in game order, read an assigned build from screen sharing or a screenshot, compare tier scores, and auto-select the highest-scoring setup using [RamuWiki's runeword calculator](https://latale.wiki/runewords) with English rune and effect terminology from `lt-runestone-calculator`
 - Inventory expansion checklist at `/inventory-expansion`: 137 translated reward sources, English/Korean search, slot totals, and progress saved in the browser
 - Scenario walkthrough at `/scenario`
-- Separate dialogue reader at `/scenario-script`, with fresh English translations, the Korean original, character portraits, dialogue choices, and a customizable character name
+- Separate dialogue reader at `/scenario-script`, with Global client dialogue, the Korean original, character portraits, dialogue choices, and a customizable character name
 - Current event exchange guide at `/event-exchange`, ranked by maintainer-confirmed Ely value per point
 - Current flash sale guide at `/flash-sale`, ranked per cycle by maintainer-confirmed Ely value per LTC
 - All 143 main and side scenarios, with 863 ordered quest steps across four chapters
-- Complete English translation of quest names, objectives, NPCs, travel directions, and item details, with the Korean source available
+- Global quest names, objectives, NPCs, mission notes, and item details alongside the Korean walkthrough
 - Main/side and chapter filters; search quests, locations, NPCs, dungeons, monsters, and items in English or Korean
 - Shareable scenario and individual-step URLs, including restoration on reload
 - Required, granted, consumed, and reward items with descriptions and acquisition details
@@ -62,35 +62,21 @@ For detector regression checks, serve the repository with `python3 -m http.serve
 
 The shadcn-svelte and official Svelte AI skills are installed locally in `.agents/skills` and recorded in `skills-lock.json`. The repository also includes a project-specific flash-sale maintainer skill for repeatable sale analysis. No global skill install is required.
 
-## Refreshing the scenario guide
+## Refreshing the scenario guide and scripts
 
-The checked-in snapshot is ready to use. To fetch the latest original Korean walkthrough:
+The English [guide](docs/scenario-maintenance.md) and [dialogue reader](docs/scenario-script-maintenance.md) use the installed LaTale Global client. The December 24, 2026 build includes 143 scenarios, 863 steps, 50,633 linked dialogue lines and 172 choices. Both readers support Korean and shareable step links. The script reader loads one story at a time.
+
+The site builds and runs from checked-in snapshots. To refresh both English readers together, use Python 3 and the matching active index in `../protorig/blueprints`.
 
 ```sh
+npm run sync:data -- --output .cache/global-review
+npm run check:scenario -- --output .cache/global-review
 npm run sync:data
 ```
 
-The importer reads the public data embedded in [RamuWiki's scenario guide](https://latale.wiki/progression/scenario), validates its structure, and atomically replaces only `static/data/scenario/index.json`. It preserves the source strings and quest/step order, records the source update date and a content checksum, and makes no translation requests. The complete English translation lives separately in `static/data/scenario/en.json`, keyed by the exact original text. Publishing stops if new source text needs translation.
-
-For a review snapshot before updating the site:
-
-```sh
-node scripts/sync-scenarios.mjs --output .cache/scenario-review
-```
-
-See [`docs/scenario-maintenance.md`](docs/scenario-maintenance.md) for the data contract and verification steps.
-
-## Scenario scripts
-
-The separate `/scenario-script` reader contains fresh English translations of all 143 stories and 50,651 dialogue lines in [RamuWiki's dialogue archive](https://latale.wiki/scenario-script), including all 172 choices. Source text and translation catalogs are kept separately under `static/data/scenario-script`. English and Korean titles are searchable, and story/step/language selection is stored in shareable URLs. Only the selected story is loaded, and the reader shows one step at a time.
-
-Run `npm run build:scenario-script` to assemble translation catalogs and `npm run check:scenario-script` to verify full English coverage, source consistency, dialogue branches, and player-name tokens. Full translation coverage is required before release. When future source updates are being translated, incomplete stories are explicitly marked in the reader and remain available in Korean.
-
-See [`docs/scenario-script-maintenance.md`](docs/scenario-script-maintenance.md) for source refreshes, translation maintenance, and verification.
-
 ## Attribution
 
-This is an unofficial fan project and is not affiliated with Actoz Soft or the official LaTale service. The walkthrough comes from [RamuWiki's scenario guide](https://latale.wiki/progression/scenario), redesigned in its [August 31, 2026 patch notes](https://latale.wiki/patch-notes). LaTale's name, images, game data, and story text belong to Actoz Soft and their respective rights holders.
+This is an unofficial fan project and is not affiliated with Actoz Soft or the official LaTale service. English scenario text comes from LaTale Global. RamuWiki provides the [Korean walkthrough and supplemental directions](https://latale.wiki/progression/scenario) and the [Korean dialogue archive and portrait references](https://latale.wiki/scenario-script). LaTale's name, images, game data, and story text belong to Actoz Soft and their respective rights holders.
 
 ## Specification Analyzer
 

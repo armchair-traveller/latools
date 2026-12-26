@@ -4,7 +4,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { missingScenarioTranslations } from '../src/lib/scenario-guide.js';
 
 export const SOURCE_PAGE = 'https://latale.wiki/progression/scenario';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -160,18 +159,21 @@ export function validateGuide(guide) {
 	return { questCount: questIds.size, stepCount: stepIds.size };
 }
 
+export function guideSummary(guide) {
+	return {
+		...validateGuide(guide),
+		sha256: createHash('sha256').update(JSON.stringify(guide)).digest('hex')
+	};
+}
+
 export function createSnapshot(guide, generatedAt = new Date().toISOString()) {
-	const counts = validateGuide(guide);
 	return {
 		...guide,
 		schemaVersion: 1,
 		sourceLanguage: 'ko',
 		sourceUrl: SOURCE_PAGE,
 		generatedAt,
-		snapshot: {
-			...counts,
-			sha256: createHash('sha256').update(JSON.stringify(guide)).digest('hex')
-		}
+		snapshot: guideSummary(guide)
 	};
 }
 
@@ -223,20 +225,10 @@ async function main(args) {
 	const outputDirectory = args[1] ? resolve(args[1]) : DEFAULT_OUTPUT;
 	console.log(`[scenario-sync] Reading ${SOURCE_PAGE}…`);
 	const guide = extractGuideProps(await fetchSourcePage());
-	// Review imports can contain new text; publishing must keep the English view complete.
 	if (outputDirectory === DEFAULT_OUTPUT) {
-		let translation;
-		try {
-			translation = JSON.parse(await readFile(join(DEFAULT_OUTPUT, 'en.json'), 'utf8'));
-		} catch (error) {
-			if (error.code !== 'ENOENT') throw error;
-		}
-		if (translation) {
-			const missing = missingScenarioTranslations(guide.quests, translation.strings);
-			if (missing.length) throw new Error(
-				`${missing.length} new or changed strings need English translations. ` +
-				'Use --output .cache/scenario-review to stage the source, update en.json, then publish again.'
-			);
+		const english = JSON.parse(await readFile(join(DEFAULT_OUTPUT, 'en.json'), 'utf8'));
+		if (english.koreanSha256 !== guideSummary(guide).sha256) {
+			throw new Error('Korean walkthrough changed. Stage with --output .cache/scenario-review and review Global step and annotation pairing.');
 		}
 	}
 	const snapshot = await publishGuide(guide, outputDirectory);

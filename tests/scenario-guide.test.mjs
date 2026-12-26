@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { createScenarioSearch, filterScenarios, missingScenarioTranslations, translateScenarios, scenarioLevel, scenarioSelection, scenarioText } from '../src/lib/scenario-guide.js';
+import { createScenarioSearch, filterScenarios, scenarioLevel, scenarioSelection, scenarioText } from '../src/lib/scenario-guide.js';
 
 const guide = JSON.parse(await readFile(new URL('../static/data/scenario/index.json', import.meta.url), 'utf8'));
 const search = createScenarioSearch(guide.quests);
@@ -42,45 +42,43 @@ test('scenario and step links restore the parent scenario, rejecting malformed o
 	}
 });
 
-test('display preserves quantities and distinguishes super levels, decoding only newlines', () => {
+test('display preserves quantities and distinguishes Ascension levels, decoding only newlines', () => {
 	assert.equal(scenarioLevel(guide.quests[0]), 'Lv. 1');
 	const quest = guide.quests.find((entry) => entry.ultraLevel >= 1000);
-	assert.equal(scenarioLevel(quest), `Super Lv. ${quest.ultraLevel.toLocaleString('en-US')}`);
+	assert.equal(scenarioLevel(quest), `Ascension Lv. ${quest.ultraLevel.toLocaleString('en-US')}`);
 	assert.equal(scenarioText('이름\\n\\n설명'), '이름\n\n설명');
 	assert.equal(scenarioText('이름\\\\n설명'), '이름\n설명');
 	assert.equal(scenarioText('<세레스티아> %s × 0'), '<세레스티아> %s × 0');
 });
 
-test('English translation covers the full source and preserves gameplay data without mutating Korean', async () => {
-	const { strings } = JSON.parse(await readFile(new URL('../static/data/scenario/en.json', import.meta.url), 'utf8'));
-	const original = structuredClone(guide.quests);
-	assert.deepEqual(missingScenarioTranslations(guide.quests, strings), []);
-	const english = translateScenarios(guide.quests, strings);
-	assert.deepEqual(guide.quests, original);
-	assert.equal(/[가-힣]/.test(JSON.stringify(english)), false);
-	function assertStructure(source, translated) {
-		if (typeof source === 'string') {
-			assert.equal(translated, strings[source] ?? source);
-		} else if (source && typeof source === 'object') {
-			assert.deepEqual(Object.keys(translated), Object.keys(source));
-			for (const key of Object.keys(source)) assertStructure(source[key], translated[key]);
-		} else {
-			assert.equal(translated, source);
+test('Global guide preserves ID-specific text and supports bilingual search', async () => {
+	const { quests: english, koreanSha256, chapters } = JSON.parse(await readFile(new URL('../static/data/scenario/en.json', import.meta.url), 'utf8'));
+	assert.equal(koreanSha256, guide.snapshot.sha256);
+	assert.equal(chapters[4], "Witch's Night");
+	assert.equal(english[0].name, '1. Adventure Begins');
+	const [first, second, third] = english[0].steps;
+	assert.equal(first.startPlace, 'City of Belos');
+	assert.equal(first.objective, 'Talk to Ases in Belos.');
+	assert.equal(first.rewardItems[0].name, 'Great Handsome Egg');
+	assert.equal(second.targets.dungeons[0].name, 'Ancient Forest');
+	assert.equal(third.name, "Tyr's Bow (1)");
+	assert.equal(third.consumedItems[0].name, 'Serestia');
+	assert.match(third.consumedItems[0].description, /Deor Tribe/);
+	assert.match(third.rewardItems[0].description, /Tyr Tribe/);
+	assert.match(english[0].steps[3].missionNote, /release "Serestia"/);
+	const steps = english.flatMap((q) => q.steps);
+	assert.equal(steps.filter((s) => s.missionNote).length, 666);
+	assert.deepEqual(steps.find((s) => s.id === 163000002).targets.monsterCounts, {
+		'Dark Valkyrie': 15, 'Ice Lizard': 15, 'Ice Jabberwock': 15, 'Dark Giant': 1
+	});
+	assert.ok(steps.every((s) => s.targets.items.every((item) => item.id > 0)));
+	assert.deepEqual(steps.find((s) => s.id === 192006105).targets.items.map((item) => item.id), [190144455]);
+	assert.equal(scenarioLevel(english.find((q) => q.id === 1944)), 'Ascension II Lv. 10.00');
+	assert.equal(english.find((q) => q.id === 1946).name, 'Book of Champions');
+	const bilingual = createScenarioSearch(english, guide.quests);
+	for (const query of ['Ases', '아세스', 'Ancient Forest', '고목나무 숲', 'Belos 아세스', 'Great Handsome Egg', 'Serestia']) {
+		for (const quests of [english, guide.quests]) {
+			assert.ok(filterScenarios(quests, bilingual, { query }).some((quest) => quest.id === 1101), query);
 		}
-	}
-	assertStructure(original, english);
-	const bilingual = createScenarioSearch(english, original);
-	for (const query of ['Ases', '아세스', 'Ancient Forest', '고목나무 숲', 'Belos 아세스']) {
-		assert.ok(filterScenarios(english, bilingual, { query }).some((quest) => quest.id === 1101), query);
-		assert.ok(filterScenarios(original, bilingual, { query }).some((quest) => quest.id === 1101), query);
-	}
-});
-
-test('revised or incomplete translations cannot silently display stale or mixed-language text', () => {
-	const dictionary = { '모험의 시작': 'The Adventure Begins' };
-	assert.deepEqual(missingScenarioTranslations([{ name: '모험의 시작', notes: ['새로운 지시'] }], dictionary), ['새로운 지시']);
-	assert.throws(() => translateScenarios([{ name: '모험의 시작', notes: ['새로운 지시'] }], dictionary), /Missing English translations for 1/);
-	for (const invalid of ['', '  ', '모험의 시작', 10, null]) {
-		assert.throws(() => translateScenarios([{ name: '모험의 시작' }], { '모험의 시작': invalid }), /Missing English translations/);
 	}
 });

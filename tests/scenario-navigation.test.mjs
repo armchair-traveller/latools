@@ -8,6 +8,7 @@ import { selectScriptStep, selectScriptStory } from '../src/lib/scenario-script.
 
 const load = async (path) => JSON.parse(await readFile(new URL('../static/data/' + path, import.meta.url), 'utf8'));
 const { quests } = await load('scenario/index.json');
+const { quests: english } = await load('scenario/en.json');
 const archive = await load('scenario-script/index.json');
 
 test('shared links preserve existing scenario anchors, script parameters and language', () => {
@@ -25,10 +26,10 @@ test('guide and script navigation round-trip through all published steps in both
 		assert.equal(meta?.id, quest.id);
 		assert.equal(meta.stepCount, quest.steps.length);
 		for (const language of ['en', 'ko']) {
-			if (language === 'en' && !archive.translation.completeStoryIds.includes(quest.id)) continue;
+			const steps = language === 'en' ? english.find((q) => q.id === quest.id).steps : quest.steps;
 			const directory = language === 'ko' ? 'ko/stories' : 'stories';
 			const story = await load(`scenario-script/${directory}/${quest.id}.json`);
-			for (const step of quest.steps) {
+			for (const step of steps) {
 				const url = new URL(scriptLink(language, quest.id, step.id), 'https://local.test');
 				if (introductions.has(step.id)) {
 					assert.ok(introduction(story, step.id, step.startNpc), 'Missing destination dialogue in ' + step.id);
@@ -45,7 +46,7 @@ test('guide and script navigation round-trip through all published steps in both
 
 test('chapter numbering is omitted from picker titles without stripping numbers from names', () => {
 	const first = selectScriptStory(archive.index, '1101');
-	assert.equal(titleFor(first, 'en'), 'The Adventure Begins');
+	assert.equal(titleFor(first, 'en'), 'Adventure Begins');
 	assert.equal(titleFor(first, 'ko'), '모험의 시작');
 	assert.equal(titleFor({ name: 'Chapter 1.2' }, 'both'), 'Chapter 1.2');
 });

@@ -1,31 +1,31 @@
-# Scenario walkthrough
+# Global scenario walkthrough
 
-The tool at `/scenario` is a quest walkthrough. The separate dialogue reader at `/scenario-script` has its own source and fresh translation catalogs; see [scenario-script-maintenance.md](scenario-script-maintenance.md). The walkthrough source is https://latale.wiki/progression/scenario, revised in the wiki's August 31, 2026 patch notes. The wiki's `/scenario-script` page is not the walkthrough's data source.
+The English guide at `/scenario` and [script reader](scenario-script-maintenance.md) share story and quest records from LaTale Global. The current snapshot uses build `2026-12-24_751619c7a829_3`. The Korean view and side-by-side reading use the preserved [RamuWiki walkthrough](https://latale.wiki/progression/scenario).
 
-## Update
+## Refresh
 
-Run `npm run sync:data` to fetch and validate the original Korean guide. Only `static/data/scenario/index.json` is replaced, through an atomic file rename. The English translation is stored separately in `static/data/scenario/en.json`; other tools' snapshots and the shared NPC portraits are outside the import scope. The importer never calls a translation service. Once an English catalog exists, publication stops if any source text lacks a complete translation, preserving the previous published guide.
+Only a refresh requires Python 3, the installed Global client, and the active blueprint index. Normal development, checks and deployment use the committed JSON. From the latools root, stage and check the new English data first.
 
-For review, run `node scripts/sync-scenarios.mjs --output .cache/scenario-review`. Compare the original `quests` arrays, the source `updated` date, and `snapshot` counts and checksum. A network or validation failure must leave the published snapshot intact.
+```sh
+npm run sync:data -- --output .cache/global-review
+npm run check:scenario -- --output .cache/global-review
+```
 
-## English translation
+The importer uses the row API behind `../protorig/blueprints/index/query.py --ldt-rows`. It resolves the client directory from the active manifest, honors archive priority, and checks the live table hashes against `ldt-schemas.json`. Pass `--blueprints PATH` or `--spf-dir PATH` after the npm separator to override either location. If the live files differ from the active build, refresh the blueprint index before importing. To inspect a single objective, run the following command.
 
-English is the default view; `?lang=ko` selects the original Korean. Both views search the English and Korean text, and language switching preserves the selected scenario and step link.
+```sh
+python3 ../protorig/blueprints/index/query.py --ldt-rows QUEST_INFO_1 --key 901000001
+```
 
-`en.json` maps exact Korean source strings to English. All 143 scenarios and 863 steps are translated, including prerequisites, NPC/map/monster/item names, descriptions, travel instructions, and acquisition notes. The Korean snapshot is never overwritten. Shared terms use one translation throughout; names verified against the Global publisher are recorded in `docs/scenario-translation-notes.md`. This is a community translation, not an official localization.
+Review the build ID, table hashes, totals and changed records. Run `npm run sync:data` to publish both English snapshots. The importer stages `scenario/en.json`, `scenario-script/index.json`, and `scenario-script/stories/` under `static/data` and rolls back failed replacements. It leaves the Korean snapshots and shared portraits in place.
 
-To refresh, stage the new source with `--output .cache/scenario-review`, translate any new or changed strings directly from the Korean, and update `en.json`. Exact keys prevent changed text from silently reusing an older translation. Preserve IDs, quantities, levels, array order, requirements, numeric instructions, and intentional redaction characters. Run `npm run check:scenario` before publishing. Do not restore the old bulk machine-translation pipeline.
+## Data sources
 
-## Source details
+- `STORY_QUEST` contains chapter headings, scenario titles, main/side type, section and chapter numbers, levels and prerequisite messages. Follow `_Quest_Link` to the ordered `_QuestID1` through `_QuestID30` in `STORY_QUESTLIST`. The two unlinked temporary lists are excluded. Ascension II starts at a stored ultra level of 10000, with 100 units per level.
+- `QUEST_1` and `QUEST_INFO_1` provide step titles, objectives, mission notes, NPCs and locations. Start fields use the second info slot. Turn-ins use the completion NPC record from `NPC` and the first info slot.
+- Kill and collection missions, consumption fields and `QUEST_REWARD_1` supply targets and quantities. Resolve names and descriptions by ID in `GLOBAL_MOB`, `ITEM_1` through `ITEM_3` and `INDUN`. Distinct item IDs can share a name. Keep zero counts for references without a required quantity. Exclude wiki mentions without an item ID from English item lists.
+- The walkthrough also supplies route sequences, item acquisition hints, dialogue grants and five supplemental notes. `scripts/scenario-guide-extras.json` maps these to portal and monster IDs and supplies text for directions without a client equivalent. An acquisition's `questId` identifies the granting step. The client field `missionNote` is separate from these supplemental notes.
 
-- Preserve every quest and step in the source array order. IDs are identifiers, not chronological sort keys.
-- Keep `requirements`, base `level`, and `ultraLevel`. The interface displays the latter as Super Level when it is nonzero.
-- Render start and turn-in locations/NPCs, objectives, monsters, dungeons, all travel instructions, notes, and required/granted/consumed/reward items.
-- Item ID and count can be zero in the reference. A zero count is unspecified, not a requirement to collect zero items. Distinct IDs may share a name.
-- Granted items can have `npc` and `place`. Consumed items can have `obtainedFrom`; its `questId` actually points to a source step ID. Do not treat it as a top-level scenario ID.
-- Store Korean content exactly. Decode literal escaped line breaks only during rendering. Never interpret objectives or descriptions as HTML.
-- Metadata records `sourceLanguage`, `sourceUrl`, `generatedAt`, and a SHA-256 checksum of the original guide object. The source update date is distinct from the local refresh date.
+To review a newer Korean walkthrough independently, run `node scripts/sync-scenarios.mjs --output .cache/scenario-review`. Compare its IDs, order, supplemental strings and checksum against `static/data/scenario/index.json`. A changed snapshot needs review before replacing that file and regenerating English. If a new step lacks annotations or the paired item lists no longer align, reconcile the walkthrough before publication. Avoid editing generated English records.
 
-## Verification
-
-Run `npm run check:scenario`, `node --test tests/scenario-guide.test.mjs tests/scenario-sync.test.mjs`, `npm run check`, and `npm run build`. Use `agent-browser` to check English and Korean title/NPC/dungeon/item search, language switching, combined type/chapter filters, empty results and reset, previous/next scenarios, and item descriptions. Check direct `#quest-ID` and `#step-ID` links, reload, browser back/forward, and responsive layout. Review a late side scenario with Super Level requirements and item acquisition notes as well as the first main scenario.
+Run `npm run check:scenario`, `npm test`, `npm run check` and `npm run build`. In the browser, verify a step link, a bilingual item description, the localized quest search, and an Ascension II scenario.

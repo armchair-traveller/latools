@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { error, json } from '@sveltejs/kit';
-import { translateScenarios } from '$lib/scenario-guide.js';
-import type { ScenarioGuide, ScenarioStep, DungeonEarningsCatalog } from '$lib/types';
+import type { ScenarioGuide, GlobalScenarioGuide, ScenarioStep, DungeonEarningsCatalog } from '$lib/types';
 import type { Story, ArchiveIndex, DialogueLine } from '$lib/scenario-script-types';
 import type { DocumentRow, ScriptRow } from '$lib/library-search';
 import type { RequestHandler } from './$types';
@@ -19,6 +18,7 @@ function terms(step: ScenarioStep) {
 		step.startNpc,
 		step.endNpc,
 		step.objective,
+		step.missionNote,
 		...step.targets.monsters,
 		...[
 			...step.rewardItems,
@@ -60,13 +60,12 @@ function catalog() {
 		});
 	}
 	const { quests }: ScenarioGuide = read('static/data/scenario/index.json');
-	const { strings } = read('static/data/scenario/en.json');
+	const { quests: english }: GlobalScenarioGuide = read('static/data/scenario/en.json');
 	const { speakers }: ArchiveIndex = read('static/data/scenario-script/index.json');
-	const english = translateScenarios(quests, strings);
 	english.forEach((q, i) =>
 		q.steps.forEach((s, j) => {
 			const original = quests[i].steps[j];
-			const portrait = speakers[original.startNpc];
+			const portrait = speakers[s.startNpc] ?? speakers[original.startNpc];
 			data.push({
 				key: 'scenario',
 				title: s.name,
@@ -80,10 +79,9 @@ function catalog() {
 	return data;
 }
 function dialogue(korean: boolean) {
-	const { index, translation }: ArchiveIndex = read('static/data/scenario-script/index.json');
+	const { index }: ArchiveIndex = read('static/data/scenario-script/index.json');
 	const rows: ScriptRow[] = [];
 	for (const meta of index) {
-		if (!korean && translation && !translation.completeStoryIds.includes(meta.id)) continue;
 		const story: Story = read(
 			'static/data/scenario-script/' + (korean ? 'ko/' : '') + 'stories/' + meta.id + '.json'
 		);

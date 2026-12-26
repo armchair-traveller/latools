@@ -5,16 +5,19 @@ export function scenarioScriptText(value, playerName = '') {
 }
 
 export function scriptSpeakerName(line, playerName = '', language = 'en') {
-	const speaker = language === 'ko' ? line.speaker : line.speakerName;
-	if (!line.speaker?.trim()) return language === 'ko' ? '내레이션' : 'Narrator';
-	return scenarioScriptText(speaker?.trim() || 'Unknown', playerName);
+	const speaker = line.speaker?.trim();
+	if (!speaker) return language === 'ko' ? '내레이션' : 'Narrator';
+	// This player turn has a truncated name token in the client.
+	if (line.id === 221010517 && speaker === '%') return scenarioScriptText('%s', playerName);
+	return scenarioScriptText(speaker, playerName);
 }
 
-export function scriptLevel(story) {
-	return story.ultraLevel > 0
-		? `Super Lv. ${story.ultraLevel.toLocaleString('en-US')}`
-		: `Lv. ${story.level.toLocaleString('en-US')}`;
+export function scriptPortrait(line, speakers) {
+	if (!line.speaker || /^\s*%s?\s*$/i.test(line.speaker)) return undefined;
+	return line.portraitId ?? speakers[line.speaker];
 }
+
+export { scenarioLevel as scriptLevel } from './scenario-guide.js';
 
 export function filterScriptStories(stories, { query = '', type = 'all', chapter = 'all' } = {}) {
 	const terms = query.normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);

@@ -35,10 +35,12 @@ export interface ScenarioStep {
 	startNpc: string;
 	startPlace: string;
 	objective: string;
+	missionNote?: string;
 	endNpc: string;
 	endPlace: string;
 	targets: {
 		monsters: string[];
+		monsterCounts?: Record<string, number>;
 		items: ScenarioItem[];
 		dungeons: ScenarioDungeon[];
 	};
@@ -72,12 +74,11 @@ export interface ScenarioGuide {
 	snapshot: { questCount: number; stepCount: number; sha256: string };
 }
 
-export interface ScenarioTranslation {
-	schemaVersion: 1;
-	language: 'en';
-	sourceSha256: string;
-	translatedAt: string;
-	strings: Record<string, string>;
+export interface GlobalScenarioGuide {
+	updated: string;
+	quests: ScenarioQuest[];
+	chapters: Record<string, string>;
+	koreanSha256: string;
 }
 
 export type ExchangeValuation = 'priced' | 'unique' | 'pending';

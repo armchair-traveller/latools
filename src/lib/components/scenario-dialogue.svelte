@@ -5,7 +5,7 @@
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Badge } from '$lib/components/ui/badge';
 	import { cn } from '$lib/utils';
-	import { scenarioScriptText, scriptSpeakerName } from '$lib/scenario-script.js';
+	import { scenarioScriptText, scriptPortrait, scriptSpeakerName } from '$lib/scenario-script.js';
 	import type { DialogueLine } from '$lib/scenario-script-types';
 
 	let {
@@ -27,7 +27,7 @@
 	<ol class="dialogue-list">
 		{#each entries as line, lineIndex (`${prefix}-${line.id}-${lineIndex}`)}
 			{@const speaker = scriptSpeakerName(line, playerName, language)}
-			{@const portraitId = line.speaker && !/^\s*%s\s*$/i.test(line.speaker) ? speakers[line.speaker] : undefined}
+			{@const portraitId = scriptPortrait(line, speakers)}
 			<li class="dialogue-entry">
 				{#if line.speaker}
 					<div class="spoken-line">

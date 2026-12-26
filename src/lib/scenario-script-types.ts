@@ -11,6 +11,7 @@ export interface StoryMeta {
 	ultraLevel?: number;
 	stepCount: number;
 	lineCount: number;
+	originalLineCount: number;
 }
 
 export interface DialogueChoice {
@@ -22,7 +23,7 @@ export interface DialogueChoice {
 export interface DialogueLine {
 	id: number;
 	speaker?: string;
-	speakerName?: string;
+	portraitId?: number;
 	text: string;
 	choices?: DialogueChoice[];
 }
@@ -54,7 +55,7 @@ export interface ArchiveIndex {
 	index: StoryMeta[];
 	speakers: Record<string, number>;
 	chapters: Record<string, string>;
-	generatedAt?: string;
-	sourceUrl?: string;
-	translation?: { complete: boolean; completeStoryIds: number[] };
+	originalChapters: Record<string, string>;
+	updated: string;
+	koreanSourceUrl: string;
 }

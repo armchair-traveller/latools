@@ -1,16 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterScriptStories, scenarioScriptText, scriptSpeakerName, scriptLevel, selectScriptStory, selectScriptStep } from '../src/lib/scenario-script.js';
+import { filterScriptStories, scenarioScriptText, scriptSpeakerName, scriptPortrait, scriptLevel, selectScriptStory, selectScriptStep } from '../src/lib/scenario-script.js';
 
 test('character substitution handles repeated/case variants and treats names literally', () => {
 	assert.equal(scenarioScriptText('Hello %s! %S, follow me.', '  Fang  '), 'Hello Fang! Fang, follow me.');
 	assert.equal(scenarioScriptText('%s and %s', '$& <script>'), '$& <script> and $& <script>');
 	assert.equal(scenarioScriptText('%s\\n\\n100% complete', '  '), 'Adventurer\n\n100% complete');
 	assert.equal(scenarioScriptText('A\\\\r\\\\nB'), 'A\nB');
-	assert.equal(scriptSpeakerName({ speaker: '%S', speakerName: '%s' }, 'Fang'), 'Fang');
-	assert.equal(scriptSpeakerName({ speaker: '아세스', speakerName: 'Ases' }), 'Ases');
-	assert.equal(scriptSpeakerName({ speaker: '아세스', speakerName: 'Ases' }, '', 'ko'), '아세스');
+	assert.equal(scriptSpeakerName({ speaker: ' %S' }, 'Fang'), 'Fang');
+	assert.equal(scriptSpeakerName({ speaker: 'Ases' }), 'Ases');
+	assert.equal(scriptSpeakerName({ speaker: '아세스' }, '', 'ko'), '아세스');
+	assert.equal(scriptSpeakerName({ id: 221010517, speaker: '%' }, 'Fang'), 'Fang');
 	assert.equal(scriptSpeakerName({ text: '(A door opens.)' }), 'Narrator');
+});
+
+test('line-specific portraits take precedence and player turns never inherit an NPC image', () => {
+	const speakers = { Narcia: 885, ' %s': 339 };
+	assert.equal(scriptPortrait({ speaker: 'Narcia', portraitId: 1097 }, speakers), 1097);
+	assert.equal(scriptPortrait({ speaker: 'Narcia' }, speakers), 885);
+	assert.equal(scriptPortrait({ speaker: ' %s' }, speakers), undefined);
 });
 
 const stories = [
@@ -26,7 +34,7 @@ test('title search supports both languages, token order, Unicode and combined fi
 	assert.deepEqual(filterScriptStories(stories, { query: 'despair', type: 'sub' }), []);
 	assert.deepEqual(filterScriptStories(stories, { query: '   ' }), stories);
 	assert.equal(scriptLevel(stories[0]), 'Lv. 1');
-	assert.equal(scriptLevel(stories[2]), 'Super Lv. 8,500');
+	assert.equal(scriptLevel(stories[2]), 'Ascension Lv. 8,500');
 });
 
 test('shared IDs resolve only catalog records and invalid requests fall back safely', () => {

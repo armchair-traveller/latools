@@ -27,14 +27,14 @@
 	const language: ReaderLanguage = $derived(requested === 'ko' || requested === 'both' ? requested : 'en');
 	const guide = $derived(data.guide);
 	const entries = $derived(
-		data.englishQuests.map((quest, i) => ({
+		data.english.quests.map((quest, i) => ({
 			...quest,
 			originalName: guide.quests[i].name,
 			stepCount: quest.steps.length,
 			levelLabel: scenarioLevel(quest)
 		}))
 	);
-	const quests = $derived(language === 'ko' ? guide.quests : data.englishQuests);
+	const quests = $derived(language === 'ko' ? guide.quests : data.english.quests);
 	// URL fragments are available only after hydration.
 	const selection = $derived(mounted ? scenarioSelection(page.url.hash, quests) : null);
 	const position = $derived(
@@ -55,7 +55,7 @@
 	const originalStep = $derived(original.steps[index]);
 	const href = $derived(resolve(guideLink(language, current.id, step?.id)));
 	function prerequisite(value: string, lang: 'en' | 'ko') {
-		const text = scenarioText(value).replace('Complete [Tutorial]', 'Complete the Tutorial first');
+		const text = scenarioText(value);
 		const match = /\[([^\]]+)\]/.exec(text);
 		const candidates = match ? entries.filter((entry) => titleFor(entry, lang) === match[1]) : [];
 		// Only cross-link unambiguous full scenario titles, never partial step or item names.
@@ -73,12 +73,12 @@
 		...(language === 'both' ? original.requirements.map((text) => prerequisite(text, 'ko')) : [])
 	]);
 
-	const searchIndex = $derived(createScenarioSearch(data.englishQuests, guide.quests));
+	const searchIndex = $derived(createScenarioSearch(data.english.quests, guide.quests));
 	// Index each step with its parent title, using the same nested field matching as the guide.
 	function stepsOf(quests: ScenarioQuest[]) {
 		return quests.flatMap((quest) => quest.steps.map((step) => ({ ...quest, id: step.id, steps: [step] })));
 	}
-	const stepIndex = $derived(createScenarioSearch(stepsOf(data.englishQuests), stepsOf(guide.quests)));
+	const stepIndex = $derived(createScenarioSearch(stepsOf(data.english.quests), stepsOf(guide.quests)));
 	function search(filters: ScenarioFilter) {
 		const matchingIds = new Set(filterScenarios(quests, searchIndex, filters).map((quest) => quest.id));
 		const hits = entries.filter((entry) => matchingIds.has(entry.id));
@@ -92,7 +92,7 @@
 
 	$effect(() => {
 		if (!mounted || !step) return;
-		const portrait = data.speakers[originalStep.startNpc] ?? data.speakers[originalStep.endNpc];
+		const portrait = data.speakers[step.startNpc] ?? data.speakers[originalStep.startNpc] ?? data.speakers[originalStep.endNpc];
 		remember('scenario', {
 			title: step.name,
 			detail: `Chapter ${current.chapter} · Step ${index + 1} of ${current.steps.length}`,
@@ -124,8 +124,9 @@
 	{requirements}
 	{search}
 	originalStep={language === 'both' ? originalStep?.name : undefined}
+	chapterNames={language === 'ko' ? undefined : data.english.chapters}
 	source={guide.sourceUrl + '#quest-' + current.id}
-	credit={`${entries.length} scenarios · ${guide.snapshot.stepCount.toLocaleString('en-US')} steps · Community English translation. Updated ${guide.updated}, refreshed ${guide.generatedAt.slice(0, 10)}. LaTale content belongs to Actoz Soft and its respective rights holders.`}
+	credit={`${entries.length} scenarios · ${guide.snapshot.stepCount.toLocaleString('en-US')} steps · English quest text from LaTale Global (${data.english.updated}). Korean text and supplemental walkthrough directions from RamuWiki. LaTale content belongs to Actoz Soft and its respective rights holders.`}
 >
 	{#if step}
 		<ScenarioStep storyId={current.id} {step} {originalStep} {language} {href} speakers={data.speakers} />

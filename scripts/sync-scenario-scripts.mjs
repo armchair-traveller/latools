@@ -170,19 +170,22 @@ function sha256(value) {
 	return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
+export function archiveSummary(props, stories) {
+	return {
+		...validateArchive(props, stories),
+		sha256: sha256({ index: props.index, speakers: props.speakers, chapters: props.chapters, stories }),
+		stories: Object.fromEntries(stories.map((story) => [story.id, sha256(story)]))
+	};
+}
+
 export function createArchiveSnapshot(props, stories, generatedAt = new Date().toISOString()) {
-	const counts = validateArchive(props, stories);
 	return {
 		...props,
 		schemaVersion: 1,
 		sourceLanguage: 'ko',
 		sourceUrl: SOURCE_PAGE,
 		generatedAt,
-		snapshot: {
-			...counts,
-			sha256: sha256({ index: props.index, speakers: props.speakers, chapters: props.chapters, stories }),
-			stories: Object.fromEntries(stories.map((story) => [story.id, sha256(story)]))
-		}
+		snapshot: archiveSummary(props, stories)
 	};
 }
 
@@ -266,12 +269,12 @@ export async function publishArchive(props, stories, outputDirectory = DEFAULT_O
 	return snapshot;
 }
 
-/** Publishing refreshed source must not silently invalidate the reviewed English archive. */
-export function assertTranslationSource(snapshot, translation) {
-	if (translation && translation.translation?.sourceSha256 !== snapshot.snapshot.sha256) {
+/** Publishing refreshed source must not silently invalidate the paired Global archive. */
+export function assertKoreanSource(snapshot, english) {
+	if (english && english.koreanSha256 !== snapshot.snapshot.sha256) {
 		throw new Error(
-			'The source changed and the English archive needs review. ' +
-			'Use --output .cache/scenario-script-review, update the English archive and its source checksum, then publish again.'
+			'The source changed and the Global archive needs review. ' +
+			'Use --output .cache/scenario-script-review, review Global story and step pairing, then publish again.'
 		);
 	}
 }
@@ -289,13 +292,13 @@ async function main(args) {
 	console.log(`[scenario-script-sync] Reading ${SOURCE_PAGE}…`);
 	const { props, stories } = await fetchArchive();
 	if (output === DEFAULT_OUTPUT) {
-		let translation;
+		let english;
 		try {
-			translation = JSON.parse(await readFile(join(dirname(DEFAULT_OUTPUT), 'index.json'), 'utf8'));
+			english = JSON.parse(await readFile(join(dirname(DEFAULT_OUTPUT), 'index.json'), 'utf8'));
 		} catch (error) {
 			if (error.code !== 'ENOENT') throw error;
 		}
-		assertTranslationSource(createArchiveSnapshot(props, stories), translation);
+		assertKoreanSource(createArchiveSnapshot(props, stories), english);
 	}
 	const snapshot = await publishArchive(props, stories, output);
 	console.log(`[scenario-script-sync] Wrote ${snapshot.snapshot.storyCount} stories, ${snapshot.snapshot.stepCount} steps, ${snapshot.snapshot.sceneCount} scenes, and ${snapshot.snapshot.lineCount} dialogue lines to ${output}.`);

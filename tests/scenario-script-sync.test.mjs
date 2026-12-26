@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
-	assertTranslationSource, createArchiveSnapshot, extractArchiveProps, fetchArchive,
+	assertKoreanSource, createArchiveSnapshot, extractArchiveProps, fetchArchive,
 	fetchSource, publishArchive, SOURCE_PAGE, STORY_URL, validateArchive
 } from '../scripts/sync-scenario-scripts.mjs';
 
@@ -109,11 +109,11 @@ test('fetches source stories in index order, retries transient responses and sto
 	assert.equal(attempts, 1);
 });
 
-test('blocks source changes until the English source checksum is reviewed', () => {
+test('blocks source changes until the paired source checksum is reviewed', () => {
 	const { props, stories } = fixture();
 	const snapshot = createArchiveSnapshot(props, stories);
-	assert.doesNotThrow(() => assertTranslationSource(snapshot, undefined));
-	assert.doesNotThrow(() => assertTranslationSource(snapshot, { translation: { sourceSha256: snapshot.snapshot.sha256 } }));
-	assert.throws(() => assertTranslationSource(snapshot, { translation: { sourceSha256: 'stale' } }), /English archive needs review/);
-	assert.throws(() => assertTranslationSource(snapshot, {}), /English archive needs review/);
+	assert.doesNotThrow(() => assertKoreanSource(snapshot, undefined));
+	assert.doesNotThrow(() => assertKoreanSource(snapshot, { koreanSha256: snapshot.snapshot.sha256 }));
+	assert.throws(() => assertKoreanSource(snapshot, { koreanSha256: 'stale' }), /Global archive needs review/);
+	assert.throws(() => assertKoreanSource(snapshot, {}), /Global archive needs review/);
 });

@@ -318,9 +318,7 @@
 			? 'Loading scenario'
 			: step
 				? step.name + ', step ' + (index + 1) + ' of ' + steps.length
-				: script
-					? 'English translation in progress'
-					: 'No walkthrough steps available'}
+				: 'No steps available'}
 	</p>
 	<footer>
 		<div class="scenario-actions" class:single={steps.length <= 1}>
@@ -336,7 +334,7 @@
 				</button>
 			{/if}
 		</div>
-		<p>{credit} <a href={source} target="_blank" rel="noreferrer">View original on RamuWiki</a></p>
+		<p>{credit} <a href={source} target="_blank" rel="external noreferrer">View Korean source</a></p>
 	</footer>
 </div>
 
